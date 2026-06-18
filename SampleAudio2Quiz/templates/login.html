@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — AUDIO2QUIZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --cream:   #f5f0e8;
+  --cream-2: #ede7d9;
+  --cream-3: #e3dac9;
+  --brown:   #2c1a0e;
+  --brown-2: #4a2f1a;
+  --brown-3: #6b4226;
+  --rust:    #c4622d;
+  --rust-2:  #e8784a;
+  --sage:    #4a6741;
+  --muted:   #8a7a68;
+  --muted-2: #b0a090;
+  --border:  rgba(44,26,14,0.12);
+  --border-2:rgba(44,26,14,0.08);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--brown);
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Subtle paper grain */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* ── LEFT — Visual half ── */
+.visual-half {
+  width: 52%;
+  background: var(--brown);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 56px 60px;
+}
+
+/* Warm gradient wash */
+.visual-half::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(196,98,45,0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 90%, rgba(74,103,65,0.18) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 60% 40%, rgba(196,98,45,0.08) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Horizontal rule lines — like staff notation */
+.visual-half::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0px,
+    transparent 58px,
+    rgba(255,255,255,0.025) 58px,
+    rgba(255,255,255,0.025) 59px
+  );
+  pointer-events: none;
+}
+
+/* Big decorative letter */
+.deco-letter {
+  position: absolute;
+  top: -20px;
+  right: -30px;
+  font-family: 'Playfair Display', serif;
+  font-size: 340px;
+  font-weight: 900;
+  font-style: italic;
+  color: rgba(255,255,255,0.028);
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+  letter-spacing: -10px;
+}
+
+/* Waveform visual */
+.waveform-wrap {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 120px;
+}
+
+.waveform-wrap .bar {
+  width: 3px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.18);
+  animation: wavePulse var(--d, 1.8s) ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+  transform-origin: center;
+}
+
+@keyframes wavePulse {
+  0%   { height: var(--min, 6px); opacity: 0.15; }
+  100% { height: var(--max, 60px); opacity: 0.55; }
+}
+
+/* One bar gets rust accent */
+.waveform-wrap .bar.accent {
+  background: var(--rust-2);
+  opacity: 0.7;
+}
+
+.visual-brand {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 10px;
+}
+
+.brand-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 3.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 14px;
+}
+
+.brand-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.6rem;
+  font-weight: 900;
+  font-style: italic;
+  color: #fff;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.brand-name span {
+  font-style: normal;
+  color: var(--rust-2);
+}
+
+.visual-desc {
+  margin-top: 18px;
+  font-size: 0.88rem;
+  font-weight: 300;
+  color: rgba(255,255,255,0.38);
+  line-height: 1.8;
+  max-width: 300px;
+}
+
+/* Tiny bottom badge */
+.visual-badge {
+  position: absolute;
+  top: 48px;
+  right: 48px;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  animation: slowSpin 20s linear infinite;
+}
+
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.visual-badge::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255,255,255,0.07);
+}
+
+/* ── RIGHT — Form half ── */
+.form-half {
+  flex: 1;
+  background: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 64px;
+  position: relative;
+}
+
+/* Subtle corner flourish */
+.form-half::before {
+  content: '◦ ◦ ◦';
+  position: absolute;
+  top: 32px;
+  right: 40px;
+  font-size: 0.6rem;
+  letter-spacing: 5px;
+  color: var(--muted-2);
+  font-family: 'DM Mono', monospace;
+}
+
+.form-inner {
+  width: 100%;
+  max-width: 360px;
+}
+
+/* Step indicator */
+.step-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 40px;
+  align-items: center;
+}
+
+.step-dot {
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--cream-3);
+}
+
+.step-dot.active {
+  background: var(--rust);
+  width: 44px;
+}
+
+.form-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--rust);
+  margin-bottom: 14px;
+}
+
+.form-heading {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.4rem;
+  font-weight: 900;
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+  color: var(--brown);
+  margin-bottom: 8px;
+}
+
+.form-heading em {
+  font-style: italic;
+  color: var(--brown-3);
+}
+
+.form-sub {
+  font-size: 0.83rem;
+  font-weight: 300;
+  color: var(--muted);
+  margin-bottom: 36px;
+  line-height: 1.6;
+}
+
+/* Error state */
+.error-banner {
+  display: none;
+  background: #fdf0ec;
+  border-left: 3px solid var(--rust);
+  color: var(--brown-2);
+  padding: 11px 14px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+.error-banner.show { display: block; }
+
+/* Field group */
+.field {
+  margin-bottom: 22px;
+  position: relative;
+}
+
+.field label {
+  display: block;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.94rem;
+  font-weight: 400;
+  color: var(--brown);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  -webkit-appearance: none;
+}
+
+.field input::placeholder {
+  color: var(--muted-2);
+  font-weight: 300;
+}
+
+.field input:focus {
+  border-color: var(--rust);
+  background: #fffaf7;
+  box-shadow: 0 0 0 3px rgba(196,98,45,0.09);
+}
+
+/* Floating line underline effect */
+.field::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--rust);
+  transform: scaleX(0);
+  transition: transform 0.3s ease;
+  transform-origin: left;
+  border-radius: 1px;
+  pointer-events: none;
+}
+.field:focus-within::after {
+  transform: scaleX(1);
+}
+
+/* Submit */
+.btn-login {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 24px;
+  background: var(--brown);
+  color: var(--cream);
+  border: none;
+  border-radius: 6px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.25s ease, transform 0.15s ease, box-shadow 0.25s ease;
+}
+
+.btn-login::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Ripple on click */
+.btn-login::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0; left: 0;
+  background: rgba(255,255,255,0.08);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.btn-login:active::after { opacity: 1; }
+
+.btn-login:hover:not(:disabled) {
+  background: var(--brown-2);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(44,26,14,0.22);
+}
+
+.btn-login:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Divider */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.divider span {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 1px;
+  color: var(--muted-2);
+}
+
+/* Register link */
+.register-prompt {
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.register-prompt a {
+  color: var(--rust);
+  text-decoration: none;
+  font-weight: 500;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+.register-prompt a:hover {
+  border-bottom-color: var(--rust);
+}
+
+/* Spinner */
+.spinner {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(245,240,232,0.3);
+  border-top-color: var(--cream);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Page load animation */
+.visual-half {
+  animation: slideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.form-inner {
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-30px); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+@keyframes fadeUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  body { display: block; }
+  .visual-half { display: none; }
+  .form-half { padding: 48px 28px; min-height: 100vh; }
+  .form-inner { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- LEFT — Visual -->
+<div class="visual-half">
+  <div class="deco-letter">A</div>
+
+  <div class="visual-badge"><img src="/static/logo.jpg" alt="Audio2Quiz" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></div>
+
+  <!-- Waveform bars -->
+  <div class="waveform-wrap" aria-hidden="true" id="waveform"></div>
+
+  <div class="visual-brand">
+    <div class="brand-label">Smart Learning Platform</div>
+    <div class="brand-name">Audio<span>2</span>Quiz</div>
+    <p class="visual-desc">Turn any lecture, podcast, or voice note into quizzes and summaries — instantly.</p>
+  </div>
+</div>
+
+<!-- RIGHT — Form -->
+<div class="form-half">
+  <div class="form-inner">
+
+    <div class="step-bar">
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+    </div>
+
+    <div class="form-eyebrow">Step 01 — Authentication</div>
+    <h1 class="form-heading">Welcome<br><em>back.</em></h1>
+    <p class="form-sub">Sign in to your account to continue where you left off.</p>
+
+    <div class="error-banner" id="errorMsg"></div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="your username" required autofocus autocomplete="username">
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="••••••••••" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="btn-login" id="submitBtn">Sign in</button>
+    </form>
+
+    <div class="divider"><span>or</span></div>
+
+    <div class="register-prompt">
+      New here? <a href="/register">Create an account</a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* Generate waveform bars */
+(function() {
+  const wrap = document.getElementById('waveform');
+  const barCount = 38;
+  const heights = [8,12,22,36,50,68,90,72,55,40,60,80,100,85,62,44,30,20,14,10,14,20,30,44,62,85,100,80,60,40,55,72,90,68,50,36,22,12];
+
+  heights.forEach((maxH, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar' + (i === 18 ? ' accent' : '');
+    const minH = Math.max(4, maxH * 0.12);
+    const dur = (1.4 + Math.random() * 1.2).toFixed(2);
+    const delay = (Math.random() * 1.8).toFixed(2);
+    bar.style.cssText = `--min:${minH}px; --max:${maxH}px; --d:${dur}s; --delay:${delay}s; height:${minH}px;`;
+    wrap.appendChild(bar);
+  });
+})();
+
+/* Login handler */
+async function handleLogin(event) {
+  event.preventDefault();
+  const err = document.getElementById('errorMsg');
+  const btn = document.getElementById('submitBtn');
+
+  err.classList.remove('show');
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Signing in…';
+
+  try {
+    const fd = new FormData();
+    fd.append('username', username);
+    fd.append('password', password);
+
+    const r = await fetch('/api/login', { method: 'POST', body: fd });
+    const d = await r.json();
+
+    if (r.ok) {
+      btn.innerHTML = '✓ Redirecting…';
+      window.location.href = '/dashboard';
+    } else {
+      err.textContent = d.detail || 'Incorrect username or password.';
+      err.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+    }
+  } catch {
+    err.textContent = 'Network error — please try again.';
+    err.classList.add('show');
+    btn.disabled = false;
+    btn.textContent = 'Sign in';
+  }
+}
+</script>
+</body>
+</html>

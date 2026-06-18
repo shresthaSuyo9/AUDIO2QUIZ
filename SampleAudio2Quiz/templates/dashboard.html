@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio2Quiz — Turn Audio Into Smart Quizzes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Inconsolata:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cream:#faf7f2;--cream-2:#f4f0e8;--cream-3:#ede7d9;--parchment:#e8dfc8;
+  --brown:#2c1f0f;--brown-2:#3d2d18;--brown-3:#5a4530;--brown-4:#8a7060;
+  --brown-5:#b09880;--brown-6:#d4c4b0;
+  --forest:#2d5016;--forest-l:#3d6e20;--green:#5a8a3c;--green-l:#7ab050;
+  --green-bg:rgba(90,138,60,0.1);--green-bd:rgba(90,138,60,0.25);
+  --rust:#c0522a;--rust-l:#d96a38;--rust-bg:rgba(192,82,42,0.08);--rust-bd:rgba(192,82,42,0.2);
+  --gold:#b8860b;--gold-bg:rgba(184,134,11,0.1);--gold-bd:rgba(184,134,11,0.25);
+  --sky:#4a7fa0;--sky-bg:rgba(74,127,160,0.1);--sky-bd:rgba(74,127,160,0.2);
+  --red-err:#b83232;--red-bg:rgba(184,50,50,0.08);--red-bd:rgba(184,50,50,0.2);
+  --border:rgba(44,31,15,0.1);--border-2:rgba(44,31,15,0.14);--border-3:rgba(44,31,15,0.22);
+  --shadow-s:0 1px 3px rgba(44,31,15,0.08),0 2px 8px rgba(44,31,15,0.06);
+  --shadow-m:0 2px 6px rgba(44,31,15,0.1),0 8px 24px rgba(44,31,15,0.08);
+  --r:3px;--r2:6px;--r3:10px;--r4:16px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--brown);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.025'/%3E%3C/svg%3E");opacity:0.6;}
+.shell{display:grid;grid-template-columns:256px 1fr;min-height:100vh;position:relative;z-index:1;}
+
+/* SIDEBAR */
+.sidenav{position:sticky;top:0;height:100vh;background:var(--brown);display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,0.06);overflow:hidden;}
+.sidenav::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(92deg,transparent,transparent 2px,rgba(255,255,255,0.008) 2px,rgba(255,255,255,0.008) 4px);}
+.sn-brand{padding:28px 22px 22px;border-bottom:1px solid rgba(255,255,255,0.08);position:relative;z-index:1;}
+.sn-logo{display:flex;align-items:center;gap:11px;text-decoration:none;margin-bottom:8px;}
+.sn-logo-mark{width:38px;height:38px;border-radius:var(--r2);background:var(--rust-l);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.3);}
+.sn-wordmark{font-family:'Lora',serif;font-size:1.05em;font-weight:700;color:#f5f0e8;letter-spacing:-0.2px;line-height:1;}
+.sn-wordmark em{color:var(--rust-l);font-style:normal}
+.sn-tagline{font-family:'Inconsolata',monospace;font-size:0.68em;font-weight:400;color:rgba(255,255,255,0.28);letter-spacing:0.3px;}
+.sn-menu{flex:1;padding:18px 14px;display:flex;flex-direction:column;gap:1px;position:relative;z-index:1;overflow-y:auto;}
+.sn-section-lbl{font-family:'Inconsolata',monospace;font-size:0.62em;font-weight:500;color:rgba(255,255,255,0.22);letter-spacing:1.8px;text-transform:uppercase;padding:14px 10px 5px;}
+.sn-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r2);font-size:0.875em;font-weight:500;color:rgba(255,255,255,0.5);cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;transition:all 0.15s ease;text-decoration:none;width:100%;text-align:left;position:relative;}
+.sn-item:hover{color:rgba(255,255,255,0.85);background:rgba(255,255,255,0.07)}
+.sn-item.active{color:#f5f0e8;background:rgba(217,106,56,0.22);}
+.sn-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:var(--rust-l);border-radius:0 2px 2px 0;}
+.sn-item.active .sn-icon{color:var(--rust-l)}
+.sn-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0;opacity:0.7}
+.sn-item.active .sn-icon{opacity:1}
+.sn-badge{margin-left:auto;font-family:'Inconsolata',monospace;font-size:0.62em;background:var(--rust-l);color:#fff;padding:1px 6px;border-radius:2px;font-weight:600;}
+.sn-howto{padding:0 14px 14px;position:relative;z-index:1;}
+.sn-howto-step{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.06);}
+.sn-howto-step:last-child{border-bottom:none}
+.sn-hn{font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--rust-l);font-weight:600;min-width:14px;margin-top:2px;}
+.sn-ht{font-size:0.78em;color:rgba(255,255,255,0.35);line-height:1.55}
+.sn-footer{padding:14px;border-top:1px solid rgba(255,255,255,0.07);position:relative;z-index:1;}
+.sn-user{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:var(--r2);background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.09);cursor:pointer;transition:background 0.15s;margin-bottom:7px;}
+.sn-user:hover{background:rgba(255,255,255,0.1)}
+.sn-av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--rust-l),#e8a060);display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;font-size:0.7em;font-weight:700;color:#fff;flex-shrink:0;}
+.sn-uname{font-size:0.82em;font-weight:500;color:#f5f0e8}
+.sn-ustatus{font-family:'Inconsolata',monospace;font-size:0.6em;color:rgba(255,255,255,0.3)}
+.sn-online{width:6px;height:6px;border-radius:50%;background:#6ab04c;margin-left:auto;flex-shrink:0}
+.btn-logout{width:100%;height:34px;border-radius:var(--r2);background:transparent;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.3);font-family:'DM Sans',sans-serif;font-size:0.8em;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.btn-logout:hover{border-color:rgba(217,106,56,0.4);color:var(--rust-l);background:rgba(217,106,56,0.08)}
+
+/* MAIN */
+.main{display:flex;flex-direction:column;min-height:100vh;background:var(--cream);}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:58px;border-bottom:1px solid var(--border);background:rgba(250,247,242,0.9);backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;}
+.page-title{font-family:'Lora',serif;font-size:0.95em;font-weight:600;color:var(--brown);letter-spacing:-0.2px;}
+.page-crumb{font-family:'Inconsolata',monospace;font-size:0.7em;color:var(--brown-5);display:flex;align-items:center;gap:5px;margin-top:1px;}
+.topbar-r{display:flex;align-items:center;gap:8px}
+.status-chip{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;background:var(--cream-2);border:1px solid var(--border);font-size:0.78em;font-weight:500;color:var(--brown-4);}
+.sc-dot{width:6px;height:6px;border-radius:50%;background:#6ab04c}
+
+/* HERO */
+.hero{display:grid;grid-template-columns:1.1fr 0.9fr;min-height:360px;border-bottom:1px solid var(--border);}
+.hero-left{padding:52px 48px 44px;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;position:relative;}
+.hero-left::after{content:'';position:absolute;bottom:0;right:0;width:200px;height:200px;background:radial-gradient(circle,rgba(217,106,56,0.05),transparent 70%);pointer-events:none;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:'Inconsolata',monospace;font-size:0.7em;color:var(--rust);letter-spacing:1px;text-transform:uppercase;margin-bottom:20px;}
+.eyebrow-dash{width:20px;height:1px;background:var(--rust);}
+.hero-h{font-family:'Lora',serif;font-size:clamp(2em,3vw,3.2em);font-weight:700;line-height:1.1;letter-spacing:-1px;color:var(--brown);margin-bottom:16px;}
+.hero-h .accent{color:var(--forest-l);font-style:italic}
+.hero-h .block{display:block}
+.hero-p{font-size:0.95em;color:var(--brown-3);line-height:1.8;max-width:360px;font-weight:400;margin-bottom:36px;}
+.hero-cta{display:flex;align-items:center;gap:10px}
+.btn-primary{height:44px;padding:0 22px;background:var(--forest);color:#f5f0e8;border:1px solid var(--forest);border-radius:var(--r2);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.875em;font-weight:600;transition:all 0.2s ease;display:inline-flex;align-items:center;gap:7px;}
+.btn-primary:hover{background:var(--forest-l);transform:translateY(-1px);box-shadow:0 4px 12px rgba(45,80,22,0.2)}
+.btn-secondary{height:44px;padding:0 20px;background:transparent;color:var(--brown-3);border:1px solid var(--border-3);border-radius:var(--r2);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.875em;font-weight:500;transition:all 0.2s ease;display:inline-flex;align-items:center;gap:7px;}
+.btn-secondary:hover{background:var(--cream-2);color:var(--brown);border-color:var(--border-3)}
+.hero-right{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;background:var(--cream-2);}
+.hstat{padding:30px 28px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;transition:background 0.2s;cursor:default;}
+.hstat:nth-child(2){border-right:none}.hstat:nth-child(3){border-bottom:none}.hstat:nth-child(4){border-right:none;border-bottom:none}
+.hstat:hover{background:var(--cream-3)}
+.hstat-ico{font-size:20px;margin-bottom:12px}
+.hstat-n{font-family:'Lora',serif;font-size:2em;font-weight:700;color:var(--brown);letter-spacing:-1px;line-height:1;}
+.hstat-sub{font-family:'Inconsolata',monospace;font-size:0.65em;color:var(--brown-5);letter-spacing:0.2px;margin-top:4px;}
+
+/* APP SECTION */
+.app-section{padding:32px 40px 80px;flex:1}
+.mode-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.mode-title{font-family:'Lora',serif;font-size:1em;font-weight:600;color:var(--brown);}
+.mode-hint{font-family:'Inconsolata',monospace;font-size:0.68em;color:var(--brown-5);display:flex;align-items:center;gap:5px;}
+.mh-dot{width:4px;height:4px;border-radius:50%;background:var(--rust)}
+.mode-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:28px;}
+.mode-card{border:1px solid var(--border-2);border-radius:var(--r3);padding:16px 18px;cursor:pointer;background:var(--cream);transition:all 0.2s ease;text-align:left;position:relative;}
+.mode-card:hover{border-color:var(--border-3);transform:translateY(-2px);box-shadow:var(--shadow-m);background:var(--cream-2)}
+.mode-card.active{border-color:var(--rust);background:var(--cream);box-shadow:0 0 0 3px var(--rust-bg);}
+.mc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mc-icon{width:34px;height:34px;border-radius:var(--r2);background:var(--cream-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.mode-card.active .mc-icon{background:var(--rust-bg);border-color:var(--rust-bd)}
+.mc-check{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border-2);display:flex;align-items:center;justify-content:center;font-size:8px;color:transparent;transition:all 0.15s;}
+.mode-card.active .mc-check{background:var(--rust);border-color:var(--rust);color:#fff}
+.mc-title{font-family:'Lora',serif;font-size:0.9em;font-weight:600;color:var(--brown);margin-bottom:4px;}
+.mc-desc{font-size:0.78em;color:var(--brown-4);line-height:1.55}
+.panel{display:none}.panel.on{display:block;animation:panelIn 0.25s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.workbench{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:start;}
+.work-main{display:flex;flex-direction:column;gap:14px}
+.work-side{display:flex;flex-direction:column;gap:12px}
+
+/* CARDS */
+.pcard{background:var(--cream);border:1px solid var(--border-2);border-radius:var(--r3);overflow:hidden;box-shadow:var(--shadow-s);}
+.pcard-head{display:flex;align-items:center;justify-content:space-between;padding:13px 18px 11px;border-bottom:1px solid var(--border);gap:10px;background:var(--cream-2);}
+.pcard-head-l{display:flex;align-items:center;gap:9px}
+.pcard-ico{width:30px;height:30px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--cream-3);border:1px solid var(--border);flex-shrink:0;}
+.pcard-ico.green{background:var(--green-bg);border-color:var(--green-bd)}
+.pcard-ico.rust{background:var(--rust-bg);border-color:var(--rust-bd)}
+.pcard-ico.gold{background:var(--gold-bg);border-color:var(--gold-bd)}
+.pcard-ico.sky{background:var(--sky-bg);border-color:var(--sky-bd)}
+.pcard-title{font-family:'Lora',serif;font-size:0.85em;font-weight:600;color:var(--brown);}
+.pcard-sub{font-size:0.72em;color:var(--brown-5);margin-top:1px}
+.pcard-body{padding:20px 18px}
+.pcard-body-s{padding:14px 18px}
+.scard{background:var(--cream);border:1px solid var(--border-2);border-radius:var(--r3);overflow:hidden;box-shadow:var(--shadow-s);}
+.scard-head{padding:9px 14px;border-bottom:1px solid var(--border);font-family:'Inconsolata',monospace;font-size:0.65em;font-weight:500;color:var(--brown-4);letter-spacing:1.2px;text-transform:uppercase;background:var(--cream-2);display:flex;align-items:center;gap:6px;}
+.scard-body{padding:13px;display:flex;flex-direction:column;gap:10px}
+
+/* FORM */
+.field label{display:block;font-family:'Inconsolata',monospace;font-size:0.65em;color:var(--brown-4);margin-bottom:5px;letter-spacing:0.8px;text-transform:uppercase;}
+.field select{width:100%;height:36px;padding:0 28px 0 10px;background:var(--cream);border:1px solid var(--border-2);border-radius:var(--r2);color:var(--brown);font-family:'DM Sans',sans-serif;font-size:0.875em;font-weight:500;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238a7060' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;transition:border-color 0.15s;}
+.field select:focus{border-color:var(--rust)}
+
+/* ── NEW: Question Type Chips ── */
+.qtype-group{display:flex;flex-direction:column;gap:6px;}
+.qtype-label{font-family:'Inconsolata',monospace;font-size:0.65em;color:var(--brown-4);letter-spacing:0.8px;text-transform:uppercase;}
+.qtype-chips{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.qchip{
+  padding:6px 8px;border-radius:var(--r2);
+  border:1.5px solid var(--border-2);
+  background:var(--cream);
+  font-family:'Inconsolata',monospace;font-size:0.68em;
+  color:var(--brown-4);cursor:pointer;text-align:center;
+  transition:all 0.15s;font-weight:500;letter-spacing:0.3px;
+  line-height:1.3;
+}
+.qchip:hover{border-color:var(--rust-bd);background:var(--rust-bg);color:var(--rust);}
+.qchip.selected{border-color:var(--rust);background:var(--rust-bg);color:var(--rust);font-weight:700;}
+.qchip-icon{display:block;font-size:1.15em;margin-bottom:2px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:var(--r2);font-family:'DM Sans',sans-serif;font-size:0.875em;font-weight:600;transition:all 0.15s ease;cursor:pointer;white-space:nowrap;border:none;}
+.btn-w{width:100%}
+.btn-forest{background:var(--forest);color:#f5f0e8;border:1px solid var(--forest);}
+.btn-forest:hover:not(:disabled){background:var(--forest-l);transform:translateY(-1px);box-shadow:0 3px 10px rgba(45,80,22,0.2)}
+.btn-forest:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-rust{background:var(--rust);color:#fff;border:1px solid var(--rust);}
+.btn-rust:hover:not(:disabled){background:var(--rust-l);transform:translateY(-1px)}
+.btn-rust:disabled{opacity:0.35;cursor:not-allowed}
+.btn-outline{background:transparent;color:var(--brown-3);border:1px solid var(--border-2);}
+.btn-outline:hover{background:var(--cream-2);border-color:var(--border-3)}
+.btn-danger{background:var(--red-bg);color:var(--red-err);border:1px solid var(--red-bd);display:none;}
+.btn-danger:hover{background:rgba(184,50,50,0.12)}
+.btn-sky{background:var(--sky-bg);color:var(--sky);border:1px solid var(--sky-bd);}
+.btn-sky:hover:not(:disabled){background:rgba(74,127,160,0.14)}
+.btn-sky:disabled{opacity:0.35;cursor:not-allowed}
+/* Download button style */
+.btn-download{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-bd);}
+.btn-download:hover{background:rgba(184,134,11,0.15);border-color:var(--gold);}
+.btn-sm{height:31px;padding:0 11px;font-size:0.8em}
+
+/* MIC ZONE */
+.mic-zone{display:flex;flex-direction:column;align-items:center;padding:44px 20px 32px;text-align:center;background:var(--cream-2);border-radius:var(--r2);border:1px dashed var(--border-3);position:relative;overflow:hidden;}
+.mic-zone::before{content:'AUDIO';font-family:'Lora',serif;font-size:6em;font-weight:700;font-style:italic;color:rgba(44,31,15,0.025);position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;letter-spacing:-2px;}
+.mz-kicker{font-family:'Inconsolata',monospace;font-size:0.66em;color:var(--rust);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+.mz-heading{font-family:'Lora',serif;font-size:1.4em;font-weight:700;font-style:italic;color:var(--brown);letter-spacing:-0.5px;margin-bottom:8px;line-height:1.15;}
+.mz-desc{font-size:0.85em;color:var(--brown-4);line-height:1.75;max-width:280px;margin-bottom:30px;}
+.mic-stage{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:22px;}
+.mic-rings-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.mring{position:absolute;border-radius:50%;border:1px solid rgba(192,82,42,0.12);animation:ringPulse 3.5s ease-in-out infinite;}
+.mr1{width:104px;height:104px;animation-delay:0s}.mr2{width:138px;height:138px;animation-delay:0.9s;border-color:rgba(192,82,42,0.07)}.mr3{width:174px;height:174px;animation-delay:1.8s;border-color:rgba(192,82,42,0.03)}
+@keyframes ringPulse{0%,100%{transform:scale(0.95);opacity:0.4}50%{transform:scale(1.05);opacity:1}}
+.mic-btn{position:relative;z-index:2;width:82px;height:82px;border-radius:50%;background:var(--cream);border:2px solid var(--border-3);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all 0.25s ease;box-shadow:0 2px 8px rgba(44,31,15,0.12),inset 0 1px 0 rgba(255,255,255,0.6);color:var(--brown);}
+.mic-btn:hover:not(:disabled){border-color:var(--rust);background:var(--rust-bg);box-shadow:0 4px 16px rgba(192,82,42,0.15),inset 0 1px 0 rgba(255,255,255,0.6);transform:scale(1.04);}
+.mic-btn:disabled{opacity:0.4;cursor:not-allowed}
+.mic-btn.rec{border-color:var(--red-err);background:var(--red-bg);animation:recBreath 1.8s ease-in-out infinite;}
+@keyframes recBreath{0%,100%{box-shadow:0 2px 8px rgba(184,50,50,0.15),inset 0 1px 0 rgba(255,255,255,0.5)}50%{box-shadow:0 4px 20px rgba(184,50,50,0.3),inset 0 1px 0 rgba(255,255,255,0.5)}}
+.mic-ico{font-size:24px;line-height:1}
+.mic-lbl{font-family:'Inconsolata',monospace;font-size:0.52em;color:var(--brown-4);letter-spacing:1.5px;text-transform:uppercase;}
+.stat-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.status-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;background:var(--cream);border:1px solid var(--border);border-radius:100px;}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--brown-5)}
+.sdot.ok{background:#6ab04c}.sdot.live{background:var(--red-err);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.15}}
+.stext{font-size:0.8em;font-weight:500;color:var(--brown-3)}
+.timer{font-family:'Inconsolata',monospace;font-size:1.6em;font-weight:500;letter-spacing:-1px;color:var(--brown);line-height:1;}
+.live-box{display:none;width:100%;max-width:420px;background:var(--cream);border:1px solid var(--border-2);border-left:2px solid var(--red-err);border-radius:var(--r2);padding:11px 14px;text-align:left;margin-bottom:12px;}
+.live-head{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--red-err);animation:blink 1.2s infinite}
+.live-lbl{font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--red-err);letter-spacing:0.8px}
+#liveTranscriptionText{font-size:0.875em;line-height:1.85;color:var(--brown-3);min-height:32px;max-height:140px;overflow-y:auto}
+#interimText{font-size:0.78em;color:var(--brown-5);font-style:italic;margin-top:4px;min-height:14px}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:3px}
+.step{display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r2);opacity:0.35;transition:all 0.25s;}
+.sn2{width:20px;height:20px;border-radius:var(--r);background:var(--cream-3);border:1px solid var(--border-2);display:flex;align-items:center;justify-content:center;font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--brown-5);flex-shrink:0;transition:all 0.25s;}
+.sl{font-size:0.82em;color:var(--brown-4);font-weight:500}
+.step.on{opacity:1;border-color:var(--rust-bd);background:var(--rust-bg)}
+.step.on .sn2{background:var(--rust);color:#fff;border-color:var(--rust);animation:spin 0.6s linear infinite}
+.step.on .sl{color:var(--rust)}
+.step.done{opacity:1;border-color:var(--green-bd);background:var(--green-bg)}
+.step.done .sn2{background:var(--green);color:#fff;border-color:var(--green)}
+.step.done .sl{color:var(--forest)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#loading{display:none;text-align:center;padding:36px}
+.spinner{width:28px;height:28px;border-radius:50%;border:2px solid var(--border-2);border-top-color:var(--rust);animation:spin 0.7s linear infinite;margin:0 auto 10px;}
+.loading-t{font-family:'Inconsolata',monospace;font-size:0.75em;color:var(--brown-5);letter-spacing:0.3px;}
+#error{display:none;background:var(--red-bg);border:1px solid var(--red-bd);border-left:3px solid var(--red-err);color:var(--red-err);padding:10px 14px;border-radius:var(--r2);font-size:0.875em;font-weight:600;margin-bottom:12px;}
+
+/* RESULTS */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.meta-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.meta-tag{display:flex;align-items:center;gap:4px;background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r);padding:2px 8px;}
+.mk{font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--brown-5)}
+.mv{font-size:0.75em;font-weight:700;color:var(--rust)}
+.tbox{background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 13px;font-size:0.875em;line-height:1.9;color:var(--brown-3);max-height:280px;overflow-y:auto;white-space:pre-wrap;word-wrap:break-word;}
+.tbox::-webkit-scrollbar{width:3px}.tbox::-webkit-scrollbar-thumb{background:var(--parchment);border-radius:2px}
+
+/* QUIZ CARDS */
+.qcard{background:var(--cream);border:1px solid var(--border-2);border-radius:var(--r2);padding:16px;margin-bottom:9px;transition:box-shadow 0.15s;animation:fadeIn 0.3s ease both;}
+.qcard:nth-child(1){animation-delay:.04s}.qcard:nth-child(2){animation-delay:.08s}.qcard:nth-child(3){animation-delay:.12s}.qcard:nth-child(4){animation-delay:.16s}.qcard:nth-child(5){animation-delay:.2s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.qcard:hover{box-shadow:var(--shadow-s)}
+.qno{font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--brown-5);letter-spacing:0.8px;margin-bottom:6px;}
+.qt{font-family:'Lora',serif;font-size:0.9em;font-weight:600;color:var(--brown);line-height:1.55;margin-bottom:12px;}
+.qopts{display:flex;flex-direction:column;gap:5px}
+.qopt{display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r2);cursor:pointer;font-size:0.875em;color:var(--brown-3);font-weight:500;transition:all 0.12s;}
+.qopt:hover{border-color:var(--border-3);background:var(--cream-3);color:var(--brown)}
+.qopt.sel{border-color:var(--rust);background:var(--rust-bg);color:var(--rust)}
+.qopt.ok{border-color:var(--green)!important;background:var(--green-bg)!important;color:var(--forest)!important;font-weight:600}
+.qopt.no{border-color:var(--red-err)!important;background:var(--red-bg)!important;color:var(--red-err)!important}
+.obadge{width:20px;height:20px;border-radius:var(--r);background:var(--cream-3);border:1px solid var(--border-2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Inconsolata',monospace;font-size:0.65em;color:var(--brown-4);transition:all 0.12s;}
+.qopt.sel .obadge{background:var(--rust);color:#fff;border-color:var(--rust)}
+.qopt.ok .obadge{background:var(--green);color:#fff;border-color:var(--green)}
+.qopt.no .obadge{background:var(--red-err);color:#fff;border-color:var(--red-err)}
+.qexpl{display:none;margin-top:9px;background:var(--gold-bg);border:1px solid var(--gold-bd);border-left:2px solid var(--gold);border-radius:var(--r2);padding:9px 12px;font-size:0.8em;line-height:1.7;color:var(--brown-3);}
+.qexpl.show{display:block;animation:fadeIn 0.2s ease}
+
+/* SCORE */
+.score-box{display:none;background:var(--brown);border-radius:var(--r3);padding:28px;text-align:center;margin-bottom:16px;position:relative;overflow:hidden;}
+.score-box::before{content:'SCORE';font-family:'Lora',serif;font-size:4em;font-weight:700;font-style:italic;color:rgba(255,255,255,0.04);position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;}
+.score-box.show{display:block;animation:fadeIn 0.4s ease}
+.score-val{font-family:'Lora',serif;font-size:3.5em;font-weight:700;color:var(--rust-l);letter-spacing:-2px;line-height:1;margin-bottom:6px;position:relative;z-index:1;}
+.score-lbl{font-family:'Inconsolata',monospace;font-size:0.7em;color:rgba(255,255,255,0.35);letter-spacing:1.5px;text-transform:uppercase;position:relative;z-index:1;}
+
+/* ── DOWNLOAD STRIP ── */
+.download-strip{
+  display:none;
+  align-items:center;justify-content:space-between;
+  padding:12px 16px;
+  background:var(--gold-bg);
+  border:1px solid var(--gold-bd);
+  border-radius:var(--r2);
+  margin-bottom:14px;
+  gap:10px;
+}
+.download-strip.show{display:flex;animation:fadeIn 0.3s ease}
+.dl-text{font-family:'Inconsolata',monospace;font-size:0.68em;color:var(--brown-3);letter-spacing:0.3px;}
+.dl-text strong{color:var(--brown);font-weight:700;}
+.dl-btns{display:flex;gap:7px;flex-shrink:0;}
+
+.res-section{display:none}
+.res-section.show{display:block;animation:panelIn 0.3s ease}
+.res-section-header{display:flex;align-items:center;gap:14px;margin:26px 0 18px;}
+.rsh-label{font-family:'Inconsolata',monospace;font-size:0.65em;color:var(--brown-5);letter-spacing:1.2px;text-transform:uppercase;}
+.rsh-line{flex:1;height:1px;background:var(--border)}
+
+/* SPEAK BTN */
+.speak-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;background:var(--cream-2);border:1px solid var(--border-2);border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:0.76em;font-weight:600;color:var(--brown-4);cursor:pointer;transition:all 0.12s;flex-shrink:0;}
+.speak-btn:hover{border-color:var(--sky-bd);color:var(--sky);background:var(--sky-bg)}
+.speak-btn.on{border-color:var(--sky);background:var(--sky);color:#fff}
+
+/* RECORD */
+.rec-zone{display:flex;flex-direction:column;align-items:center;padding:40px 20px 28px;text-align:center;background:var(--cream-2);border-radius:var(--r2);border:1px dashed var(--border-3);}
+.rec-btn{width:80px;height:80px;border-radius:50%;background:var(--cream);border:2px solid var(--border-3);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all 0.2s ease;margin-bottom:18px;box-shadow:0 2px 8px rgba(44,31,15,0.1),inset 0 1px 0 rgba(255,255,255,0.7);color:var(--brown);}
+.rec-btn:hover{border-color:var(--rust);background:var(--rust-bg);transform:scale(1.04)}
+.rec-btn.rec{border-color:var(--red-err);background:var(--red-bg);animation:recBreath 1.8s ease-in-out infinite}
+.rec-icon{font-size:24px;line-height:1}
+.rec-lbl{font-family:'Inconsolata',monospace;font-size:0.52em;color:var(--brown-4);letter-spacing:1.5px;text-transform:uppercase}
+.wave-bars{display:none;align-items:center;gap:3px;height:36px;margin-bottom:12px}
+.wave-bars.on{display:flex}
+.wb{width:3px;border-radius:2px;background:linear-gradient(to top,var(--rust),rgba(192,82,42,0.2));animation:wave 1.3s ease-in-out infinite;}
+.wb:nth-child(1){animation-delay:0s}.wb:nth-child(2){animation-delay:.1s}.wb:nth-child(3){animation-delay:.2s}.wb:nth-child(4){animation-delay:.3s}.wb:nth-child(5){animation-delay:.4s}.wb:nth-child(6){animation-delay:.3s}.wb:nth-child(7){animation-delay:.2s}.wb:nth-child(8){animation-delay:.1s}.wb:nth-child(9){animation-delay:0s}
+@keyframes wave{0%,100%{height:5px}50%{height:32px}}
+.rec-time{font-family:'Inconsolata',monospace;font-size:1.4em;font-weight:500;color:var(--brown);display:none;margin-bottom:10px;}
+.info-badge{background:var(--rust-bg);border:1px solid var(--rust-bd);color:var(--rust);padding:4px 12px;border-radius:100px;font-family:'Inconsolata',monospace;font-size:0.68em;display:none;margin-bottom:10px;}
+audio{width:100%;max-width:400px;border-radius:var(--r2);margin-bottom:10px;opacity:0.85}
+
+#results{display:none}
+#summarySection{display:none}
+#summarySection.show{display:block;animation:panelIn 0.25s ease}
+#quizSection{display:none}
+#quizSection.show{display:block;animation:panelIn 0.25s ease}
+
+/* UPLOAD */
+.drop-zone{border:1px dashed var(--border-3);border-radius:var(--r3);padding:52px 28px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;background:var(--cream-2);}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--rust);background:var(--rust-bg);}
+.drop-ico{font-size:36px;margin-bottom:12px;display:block}
+.drop-t{font-family:'Lora',serif;font-size:0.95em;font-weight:600;font-style:italic;color:var(--brown);margin-bottom:5px;}
+.drop-s{font-family:'Inconsolata',monospace;font-size:0.68em;color:var(--brown-5)}
+
+/* CHAT FAB */
+.fab{position:fixed;bottom:28px;right:28px;width:50px;height:50px;border-radius:50%;background:var(--brown);color:#f5f0e8;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:800;box-shadow:0 4px 14px rgba(44,31,15,0.25);transition:all 0.2s ease;}
+.fab:hover{background:var(--brown-2);transform:scale(1.07);box-shadow:0 6px 20px rgba(44,31,15,0.3)}
+.fab.open{background:var(--cream-3);color:var(--brown)}
+.fab-icon{transition:transform 0.25s ease}
+.fab.open .fab-icon{transform:rotate(180deg)}
+.fab-badge{position:absolute;top:-4px;right:-4px;background:var(--rust);color:#fff;font-family:'Inconsolata',monospace;font-size:0.5em;width:15px;height:15px;border-radius:50%;display:none;align-items:center;justify-content:center;border:2px solid var(--cream);}
+.fab-badge.show{display:flex}
+.backdrop{position:fixed;inset:0;background:rgba(44,31,15,0.35);backdrop-filter:blur(4px);z-index:790;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.backdrop.open{opacity:1;pointer-events:auto}
+.chat-panel{position:fixed;top:0;right:0;width:370px;max-width:100vw;height:100vh;background:var(--cream);border-left:1px solid var(--border-2);z-index:795;display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);box-shadow:-12px 0 40px rgba(44,31,15,0.1);}
+.chat-panel.open{transform:translateX(0)}
+.cp-nav{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--brown);flex-shrink:0;}
+.cp-nav-l{display:flex;align-items:center;gap:9px}
+.cp-chip{width:28px;height:28px;background:var(--rust);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.cp-title{font-family:'Lora',serif;font-size:0.9em;font-weight:600;color:#f5f0e8}
+.cp-sub{font-family:'Inconsolata',monospace;font-size:0.6em;color:rgba(255,255,255,0.3);margin-top:1px}
+.cp-nav-r{display:flex;align-items:center;gap:5px}
+.chat-clear{background:none;border:none;font-size:0.75em;color:rgba(255,255,255,0.3);cursor:pointer;padding:3px 7px;border-radius:var(--r);transition:all 0.12s;font-family:'DM Sans',sans-serif;font-weight:500;}
+.chat-clear:hover{color:var(--rust-l);background:rgba(217,106,56,0.12)}
+.chat-close{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);width:25px;height:25px;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(255,255,255,0.45);transition:all 0.12s;}
+.chat-close:hover{background:var(--red-bg);color:var(--red-err)}
+.cp-ctx{padding:7px 16px;border-bottom:1px solid var(--border);font-family:'Inconsolata',monospace;font-size:0.65em;color:var(--green);display:flex;align-items:center;gap:6px;background:var(--green-bg);flex-shrink:0;}
+.cp-ctx.warn{color:var(--rust);background:var(--rust-bg)}
+.chat-msgs{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth;}
+.chat-msgs::-webkit-scrollbar{width:3px}.chat-msgs::-webkit-scrollbar-thumb{background:var(--parchment);border-radius:2px}
+.cmsg{display:flex;flex-direction:column;max-width:88%;animation:fadeIn 0.18s ease}
+.cmsg.u{align-self:flex-end;align-items:flex-end}.cmsg.a{align-self:flex-start;align-items:flex-start}
+.cbubble{padding:9px 13px;border-radius:var(--r3);font-size:0.875em;line-height:1.7}
+.cmsg.u .cbubble{background:var(--brown);color:#f5f0e8;font-weight:500;border-bottom-right-radius:var(--r);}
+.cmsg.a .cbubble{background:var(--cream-2);color:var(--brown-2);border:1px solid var(--border);border-bottom-left-radius:var(--r);}
+.cmsg.a .cbubble .cm-h{font-family:'Lora',serif;font-weight:700;color:var(--brown-1);margin:2px 0 6px;font-size:1em;}
+.cmsg.a .cbubble .cm-p{margin:4px 0;}
+.cmsg.a .cbubble .cm-br{height:6px;}
+.cmsg.a .cbubble .cm-ul,.cmsg.a .cbubble .cm-ol{margin:4px 0 4px 18px;padding:0;}
+.cmsg.a .cbubble .cm-ul li,.cmsg.a .cbubble .cm-ol li{margin:3px 0;line-height:1.55;}
+.cmsg.a .cbubble strong{color:var(--brown-1);font-weight:700;}
+.cmsg.a .cbubble em{font-style:italic;color:var(--brown-2);}
+.cmsg.a .cbubble code{background:var(--cream-3,#efe7d8);padding:1px 5px;border-radius:4px;font-family:'Inconsolata',monospace;font-size:0.92em;}
+.c-time{font-family:'Inconsolata',monospace;font-size:0.57em;color:var(--brown-5);margin-top:3px;padding:0 3px;}
+.typing{display:flex;align-items:center;gap:3px;padding:9px 13px;background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r3);border-bottom-left-radius:var(--r);width:fit-content;}
+.td{width:4px;height:4px;border-radius:50%;background:var(--brown-5);animation:typBounce 1.2s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes typBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.chat-sugg{padding:0 13px 8px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.sugg-lbl{font-family:'Inconsolata',monospace;font-size:0.6em;color:var(--brown-5);margin-bottom:2px}
+.sugg-btn{background:var(--cream-2);border:1px solid var(--border-2);border-radius:var(--r2);padding:7px 11px;font-size:0.8em;color:var(--brown-3);cursor:pointer;transition:all 0.12s;text-align:left;font-family:'DM Sans',sans-serif;font-weight:500;display:block;width:100%;}
+.sugg-btn:hover{border-color:var(--rust-bd);color:var(--rust);background:var(--rust-bg)}
+.chat-input-area{padding:10px 13px;border-top:1px solid var(--border);background:var(--cream-2);flex-shrink:0;}
+.chat-row{display:flex;gap:7px;align-items:flex-end}
+.chat-inp{flex:1;padding:9px 11px;border:1px solid var(--border-2);border-radius:var(--r2);font-family:'DM Sans',sans-serif;font-size:0.875em;color:var(--brown);background:var(--cream);resize:none;outline:none;transition:border-color 0.15s;max-height:90px;min-height:38px;line-height:1.5;}
+.chat-inp:focus{border-color:var(--rust)}.chat-inp::placeholder{color:var(--brown-5)}
+.chat-send{width:38px;height:38px;border-radius:var(--r2);background:var(--brown);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:#f5f0e8;transition:all 0.12s;flex-shrink:0;}
+.chat-send:hover:not(:disabled){background:var(--brown-2)}.chat-send:disabled{opacity:0.3;cursor:not-allowed}
+.chat-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:28px;text-align:center;color:var(--brown-5);}
+.ce-icon{font-size:34px;margin-bottom:12px;opacity:0.5}
+.ce-title{font-family:'Lora',serif;font-size:0.95em;font-weight:600;font-style:italic;color:var(--brown-3);margin-bottom:7px;}
+.ce-desc{font-size:0.8em;line-height:1.65;max-width:200px;color:var(--brown-4)}
+.howto-steps{display:flex;flex-direction:column;gap:7px}
+.ht-step{display:flex;align-items:flex-start;gap:9px}
+.ht-num{width:20px;height:20px;border-radius:var(--r);flex-shrink:0;margin-top:1px;background:var(--rust-bg);border:1px solid var(--rust-bd);display:flex;align-items:center;justify-content:center;font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--rust);font-weight:600;}
+.ht-text{font-size:0.82em;color:var(--brown-3);line-height:1.55}
+.ht-text strong{color:var(--brown);font-weight:700}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;z-index:1000;background:rgba(44,31,15,0.5);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;padding:20px;}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--cream);border:1px solid var(--border-2);border-radius:var(--r3);width:100%;max-width:560px;max-height:84vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(44,31,15,0.2);transform:translateY(16px) scale(0.98);transition:transform 0.25s cubic-bezier(0.16,1,0.3,1);}
+.modal-overlay.open .modal{transform:translateY(0) scale(1)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 14px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--cream-2);}
+.modal-head-l{display:flex;align-items:center;gap:10px}
+.modal-icon{width:34px;height:34px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--rust-bg);border:1px solid var(--rust-bd);flex-shrink:0;}
+.modal-title{font-family:'Lora',serif;font-size:0.95em;font-weight:700;color:var(--brown)}
+.modal-sub{font-family:'Inconsolata',monospace;font-size:0.6em;color:var(--brown-5);margin-top:2px}
+.modal-close{width:26px;height:26px;border-radius:var(--r);background:var(--cream-3);border:1px solid var(--border-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--brown-4);transition:all 0.12s;}
+.modal-close:hover{background:var(--red-bg);color:var(--red-err);border-color:var(--red-bd)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.doc-section{margin-bottom:22px}.doc-section:last-child{margin-bottom:0}
+.doc-section-title{font-family:'Lora',serif;font-size:0.82em;font-weight:700;color:var(--rust);margin-bottom:9px;font-style:italic;display:flex;align-items:center;gap:8px;}
+.doc-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.doc-item{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:5px;}
+.doc-item:hover{border-color:var(--border-2)}
+.doc-item-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.doc-item-title{font-size:0.85em;font-weight:600;color:var(--brown);margin-bottom:2px}
+.doc-item-desc{font-size:0.76em;color:var(--brown-4);line-height:1.55}
+.doc-badge{font-family:'Inconsolata',monospace;font-size:0.58em;background:var(--rust-bg);border:1px solid var(--rust-bd);color:var(--rust);padding:2px 6px;border-radius:2px;margin-left:auto;flex-shrink:0;white-space:nowrap;}
+.settings-group{margin-bottom:18px}.settings-group:last-child{margin-bottom:0}
+.sg-label{font-family:'Inconsolata',monospace;font-size:0.62em;color:var(--brown-5);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--cream-2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:5px;}
+.sr-left{display:flex;align-items:center;gap:9px}
+.sr-icon{font-size:13px;width:15px;text-align:center}
+.sr-title{font-size:0.86em;font-weight:600;color:var(--brown)}
+.sr-desc{font-size:0.72em;color:var(--brown-5);margin-top:1px}
+.toggle{width:36px;height:19px;border-radius:100px;background:var(--parchment);border:1px solid var(--border-2);cursor:pointer;position:relative;transition:all 0.15s;flex-shrink:0;}
+.toggle.on{background:var(--forest);border-color:var(--forest)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#fff;transition:transform 0.15s;box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+.toggle.on::after{transform:translateX(17px)}
+.setting-select{height:28px;padding:0 22px 0 8px;background:var(--cream);border:1px solid var(--border-2);border-radius:var(--r);color:var(--brown);font-family:'DM Sans',sans-serif;font-size:0.8em;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%238a7060' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;}
+.settings-save-row{padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:7px;}
+
+@media(max-width:1024px){.shell{grid-template-columns:220px 1fr}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.sidenav{display:none}.workbench{grid-template-columns:1fr}.res-grid{grid-template-columns:1fr}.hero{grid-template-columns:1fr;min-height:auto}.hero-left{border-right:none;border-bottom:1px solid var(--border)}.hero-right{grid-template-columns:1fr 1fr}.mode-cards{grid-template-columns:1fr}.app-section{padding:24px 20px 60px}.topbar{padding:0 20px}}
+@media(max-width:600px){.hero-h{font-size:1.9em}.hero-cta{flex-direction:column;align-items:flex-start}.btn-primary,.btn-secondary{width:100%;justify-content:center}.chat-panel{width:100vw}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidenav">
+    <div class="sn-brand">
+      <a class="sn-logo" href="#">
+        <div class="sn-logo-mark"><img src="/static/logo.jpg" alt="Audio2Quiz" style="width:100%;height:100%;object-fit:cover;border-radius:var(--r2);"></div>
+        <div class="sn-wordmark">Audio<em>2</em>Quiz</div>
+      </a>
+      <div class="sn-tagline">// AI audio learning tool</div>
+    </div>
+    <nav class="sn-menu">
+      <div class="sn-section-lbl">Studio</div>
+      <button class="sn-item active" onclick="scrollToApp()"><span class="sn-icon">⚡</span> Auto Quiz <span class="sn-badge">NEW</span></button>
+      <button class="sn-item" onclick="scrollToApp()"><span class="sn-icon">🎤</span> Record</button>
+      <button class="sn-item" onclick="scrollToApp()"><span class="sn-icon">📁</span> Upload File</button>
+      <div class="sn-section-lbl">Platform</div>
+      <button class="sn-item" onclick="openModal('docsModal')"><span class="sn-icon">📖</span> Documentation</button>
+      <button class="sn-item" onclick="openModal('settingsModal')"><span class="sn-icon">⚙</span> Settings</button>
+      <div class="sn-section-lbl">How it works</div>
+    </nav>
+    <div class="sn-howto">
+      <div class="sn-howto-step"><span class="sn-hn">1</span><span class="sn-ht">Record or upload your audio</span></div>
+      <div class="sn-howto-step"><span class="sn-hn">2</span><span class="sn-ht">AI transcribes the content</span></div>
+      <div class="sn-howto-step"><span class="sn-hn">3</span><span class="sn-ht">Quiz generated instantly</span></div>
+      <div class="sn-howto-step"><span class="sn-hn">4</span><span class="sn-ht">Chat with AI about it</span></div>
+    </div>
+    <div class="sn-footer">
+      <div class="sn-user">
+        <div class="sn-av">{{ username[0]|upper }}</div>
+        <div style="flex:1;min-width:0"><div class="sn-uname">{{ username }}</div><div class="sn-ustatus">free plan</div></div>
+        <div class="sn-online"></div>
+      </div>
+      <button class="btn-logout" onclick="handleLogout()">↩ Sign out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Studio</div>
+        <div class="page-crumb"><span>audio2quiz</span><span style="color:var(--brown-6)">/</span><span>workspace</span></div>
+      </div>
+      <div class="topbar-r">
+        <div class="status-chip"><div class="sc-dot"></div>All systems operational</div>
+      </div>
+    </div>
+
+    <!-- HERO -->
+    <section class="hero" id="hero-section">
+      <div class="hero-left">
+        <div>
+          <div class="hero-eyebrow"><div class="eyebrow-dash"></div>AI-Powered Audio Learning</div>
+          <h1 class="hero-h"><span class="block">Turn any</span><span class="block">audio into</span><span class="block accent">smart quizzes.</span></h1>
+          <p class="hero-p">Speak your notes, upload a lecture, or record anything. Get an instant transcription, summary, and personalised quiz in under 30 seconds.</p>
+        </div>
+        <div class="hero-cta">
+          <button class="btn-primary" onclick="scrollToApp()">⚡ Start Now</button>
+          <button class="btn-secondary">▶ Watch Demo</button>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="hstat"><div class="hstat-ico">🎯</div><div><div class="hstat-n">99%</div><div class="hstat-sub">accuracy rate</div></div></div>
+        <div class="hstat"><div class="hstat-ico">⚡</div><div><div class="hstat-n">&lt;15s</div><div class="hstat-sub">processing time</div></div></div>
+        <div class="hstat"><div class="hstat-ico">📚</div><div><div class="hstat-n">10×</div><div class="hstat-sub">faster study</div></div></div>
+        <div class="hstat"><div class="hstat-ico">🌱</div><div><div class="hstat-n">Free</div><div class="hstat-sub">to get started</div></div></div>
+      </div>
+    </section>
+
+    <!-- APP SECTION -->
+    <div class="app-section" id="app-section">
+      <div id="loading"><div class="spinner"></div><p class="loading-t">Processing your audio…</p></div>
+      <div id="error"></div>
+
+      <div class="mode-header">
+        <div class="mode-title">Choose Your Mode</div>
+        <div class="mode-hint"><div class="mh-dot"></div>Select a mode to begin</div>
+      </div>
+
+      <div class="mode-cards">
+        <button class="mode-card active" onclick="switchTab('auto',this)">
+          <div class="mc-top"><div class="mc-icon">⚡</div><div class="mc-check">✓</div></div>
+          <div class="mc-title">Auto Quiz</div>
+          <div class="mc-desc">Record → transcribe → quiz in one shot. The fastest way to learn.</div>
+        </button>
+        <button class="mode-card" onclick="switchTab('record',this)">
+          <div class="mc-top"><div class="mc-icon">🎤</div><div class="mc-check">✓</div></div>
+          <div class="mc-title">Record Audio</div>
+          <div class="mc-desc">Record manually, then transcribe and summarize at your own pace.</div>
+        </button>
+        <button class="mode-card" onclick="switchTab('upload',this)">
+          <div class="mc-top"><div class="mc-icon">📁</div><div class="mc-check">✓</div></div>
+          <div class="mc-title">Upload File</div>
+          <div class="mc-desc">Drop a WAV file and generate a full quiz automatically.</div>
+        </button>
+      </div>
+
+      <!-- ══ AUTO QUIZ PANEL ══ -->
+      <div id="auto" class="panel on">
+        <div class="workbench">
+          <div class="work-main">
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l">
+                  <div class="pcard-ico rust">🎤</div>
+                  <div><div class="pcard-title">Voice Recorder</div><div class="pcard-sub">Tap mic to start, tap again to stop</div></div>
+                </div>
+                <div class="timer" id="autoTimer">00:00</div>
+              </div>
+              <div class="pcard-body">
+                <div class="mic-zone">
+                  <div class="mz-kicker">// tap to record</div>
+                  <h2 class="mz-heading">Speak &amp; get an instant quiz</h2>
+                  <p class="mz-desc">Say your notes or lecture content out loud. We'll do the rest.</p>
+                  <div class="mic-stage">
+                    <div class="mic-rings-wrap"><div class="mring mr1"></div><div class="mring mr2"></div><div class="mring mr3"></div></div>
+                    <button id="autoMicBtn" class="mic-btn" onclick="toggleAutoRecording()">
+                      <span class="mic-ico">🎤</span><span class="mic-lbl" id="micLabel">Tap</span>
+                    </button>
+                  </div>
+                  <div class="stat-row">
+                    <div class="status-pill"><div class="sdot ok" id="statusDot"></div><span class="stext" id="autoStatus">Ready</span></div>
+                  </div>
+                  <div class="live-box" id="liveTranscriptionBox">
+                    <div class="live-head"><div class="live-dot"></div><span class="live-lbl">Live Transcription</span></div>
+                    <div id="liveTranscriptionText"><span style="color:var(--brown-5)">Listening…</span></div>
+                    <div id="interimText"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="work-side">
+            <div class="scard">
+              <div class="scard-head">⚙ Quiz Settings</div>
+              <div class="scard-body">
+                <div class="field">
+                  <label>Questions (max 25)</label>
+                  <select id="autoNumQuestions">
+                    <option value="3">3 Questions</option>
+                    <option value="5" selected>5 Questions</option>
+                    <option value="7">7 Questions</option>
+                    <option value="10">10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+                    <option value="25">25 Questions</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Difficulty</label>
+                  <select id="autoDifficulty">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
+                  </select>
+                </div>
+                <!-- ── QUESTION TYPE SELECTOR ── -->
+                <div class="qtype-group">
+                  <div class="qtype-label">Question Type</div>
+                  <div class="qtype-chips">
+                    <button class="qchip selected" data-type="all" onclick="selectQType('auto','all',this)"><span class="qchip-icon">🔀</span>All Mixed</button>
+                    <button class="qchip" data-type="mcq" onclick="selectQType('auto','mcq',this)"><span class="qchip-icon">🔵</span>MCQ Only</button>
+                    <button class="qchip" data-type="true_false" onclick="selectQType('auto','true_false',this)"><span class="qchip-icon">✅</span>True / False</button>
+                    <button class="qchip" data-type="fill_blank" onclick="selectQType('auto','fill_blank',this)"><span class="qchip-icon">✏️</span>Fill Blank</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="scard">
+              <div class="scard-head">▶ Actions</div>
+              <div class="scard-body">
+                <button id="autoGenerateBtn" class="btn btn-forest btn-w" disabled onclick="generateAutoQuiz()">✨ Generate Quiz</button>
+                <button id="autoResetBtn" class="btn btn-danger btn-w" onclick="resetAuto()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="scard" id="autoProgressCard" style="display:none;">
+              <div class="scard-head">⏳ Progress</div>
+              <div class="scard-body">
+                <div class="steps">
+                  <div id="autoStep1" class="step"><div class="sn2">1</div><span class="sl">Processing audio…</span></div>
+                  <div id="autoStep2" class="step"><div class="sn2">2</div><span class="sl">Generating quiz…</span></div>
+                  <div id="autoStep3" class="step"><div class="sn2">3</div><span class="sl">Finalising…</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="autoResults" class="res-section">
+          <div class="res-section-header"><div class="rsh-label">Results</div><div class="rsh-line"></div></div>
+          <div class="res-grid">
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l"><div class="pcard-ico sky">📝</div><div><div class="pcard-title">Transcription</div><div class="pcard-sub">Your audio as text</div></div></div>
+              </div>
+              <div class="pcard-body-s">
+                <div class="meta-row">
+                  <div class="meta-tag"><span class="mk">Lang</span><span class="mv" id="autoLanguage">—</span></div>
+                  <div class="meta-tag"><span class="mk">Duration</span><span class="mv" id="autoDuration">—</span></div>
+                </div>
+                <div id="autoTranscription" class="tbox"></div>
+              </div>
+            </div>
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l"><div class="pcard-ico gold">📄</div><div><div class="pcard-title">Summary</div><div class="pcard-sub">Key points by AI</div></div></div>
+                <button class="speak-btn" id="autoSpeakerBtn" onclick="toggleSpeak('autoSummary','autoSpeakerBtn')"><span class="si">🔊</span><span class="sl2">Listen</span></button>
+              </div>
+              <div class="pcard-body-s">
+                <div class="meta-row"><div class="meta-tag"><span class="mk">Questions</span><span class="mv" id="autoQuestionsCount">—</span></div></div>
+                <div id="autoSummary" class="tbox"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pcard">
+            <div class="pcard-head">
+              <div class="pcard-head-l"><div class="pcard-ico rust">🧠</div><div><div class="pcard-title">Your Quiz</div><div class="pcard-sub">Select answers then submit</div></div></div>
+              <button id="autoSubmitBtn" class="btn btn-forest btn-sm" style="display:none;" onclick="submitAutoQuiz()">✓ Submit Answers</button>
+            </div>
+            <div class="pcard-body">
+              <div id="autoQuizScore" class="score-box"><div class="score-val" id="autoScoreVal">—</div><div class="score-lbl">Your Score</div></div>
+              <!-- ── DOWNLOAD STRIP (auto) ── -->
+              <div class="download-strip" id="autoDownloadStrip">
+                <div class="dl-text"><strong>📄 Ready to save?</strong> Download your transcription + quiz results as a text file.</div>
+                <div class="dl-btns">
+                  <button class="btn btn-download btn-sm" onclick="downloadResults('auto')">⬇ Download .txt</button>
+                </div>
+              </div>
+              <div id="autoQuizContainer"></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /auto panel -->
+
+      <!-- ══ RECORD PANEL ══ -->
+      <div id="record" class="panel">
+        <div class="workbench">
+          <div class="work-main">
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l"><div class="pcard-ico rust">🎙</div><div><div class="pcard-title">Microphone Recording</div><div class="pcard-sub">Record then transcribe</div></div></div>
+                <div class="rec-time" id="recordingTime">00:00</div>
+              </div>
+              <div class="pcard-body">
+                <div class="rec-zone">
+                  <div class="mz-kicker">// microphone</div>
+                  <h2 class="mz-heading">Record your <em style="color:var(--rust)">audio</em></h2>
+                  <p class="mz-desc">Press the button, speak clearly, then stop when ready.</p>
+                  <button id="recordBtn" class="rec-btn" onclick="toggleRecording()">
+                    <span class="rec-icon">🎤</span><span class="rec-lbl" id="recordText">Record</span>
+                  </button>
+                  <div class="wave-bars" id="waveformContainer">
+                    <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+                  </div>
+                  <div class="info-badge" id="recordInfo"></div>
+                  <audio id="recordedAudio" controls style="display:none;"></audio>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="work-side">
+            <div class="scard">
+              <div class="scard-head">📋 Instructions</div>
+              <div class="scard-body">
+                <div class="howto-steps">
+                  <div class="ht-step"><div class="ht-num">1</div><div class="ht-text">Click <strong>Record</strong> to start</div></div>
+                  <div class="ht-step"><div class="ht-num">2</div><div class="ht-text">Speak your notes clearly</div></div>
+                  <div class="ht-step"><div class="ht-num">3</div><div class="ht-text">Click again to stop</div></div>
+                  <div class="ht-step"><div class="ht-num">4</div><div class="ht-text">Hit <strong>Transcribe</strong> below</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="scard">
+              <div class="scard-head">▶ Action</div>
+              <div class="scard-body">
+                <button id="transcribeRecordBtn" class="btn btn-forest btn-w" onclick="transcribeRecorded()" style="display:none;">▶ Transcribe Recording</button>
+                <p id="recHint" style="font-family:'Inconsolata',monospace;font-size:0.68em;color:var(--brown-5);text-align:center;letter-spacing:0.3px">Record audio first.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="results">
+          <div class="pcard" style="margin-top:14px">
+            <div class="pcard-head">
+              <div class="pcard-head-l"><div class="pcard-ico sky">📝</div><div><div class="pcard-title">Transcription</div><div class="pcard-sub">Your audio as text</div></div></div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button id="summarizeBtn" class="btn btn-sky btn-sm" onclick="generateSummary()" disabled>🧠 Summarize</button>
+                <button class="btn btn-outline btn-sm" onclick="copyTranscription()">📋 Copy</button>
+              </div>
+            </div>
+            <div class="pcard-body-s"><div id="transcriptionText" class="tbox"></div></div>
+          </div>
+        </div>
+        <div id="summarySection">
+          <div class="pcard" style="margin-top:12px">
+            <div class="pcard-head">
+              <div class="pcard-head-l"><div class="pcard-ico gold">📄</div><div><div class="pcard-title">Summary</div><div class="pcard-sub">AI key points</div></div></div>
+              <button class="speak-btn" id="recordSpeakerBtn" onclick="toggleSpeak('summaryText','recordSpeakerBtn')"><span class="si">🔊</span><span class="sl2">Listen</span></button>
+            </div>
+            <div class="pcard-body-s"><div id="summaryText" class="tbox"></div></div>
+          </div>
+        </div>
+        <div id="quizSection">
+          <div class="pcard" style="margin-top:12px">
+            <div class="pcard-head">
+              <div class="pcard-head-l"><div class="pcard-ico rust">🧠</div><div><div class="pcard-title">Quiz</div><div class="pcard-sub">Test your knowledge</div></div></div>
+            </div>
+            <div class="pcard-body"><div id="quizQuestions"></div></div>
+          </div>
+        </div>
+      </div><!-- /record panel -->
+
+      <!-- ══ UPLOAD PANEL ══ -->
+      <div id="upload" class="panel">
+        <div class="workbench">
+          <div class="work-main">
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l"><div class="pcard-ico sky">📁</div><div><div class="pcard-title">Upload Audio File</div><div class="pcard-sub">WAV files · Max 50 MB</div></div></div>
+              </div>
+              <div class="pcard-body">
+                <div class="drop-zone" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                  <span class="drop-ico">📤</span>
+                  <div class="drop-t">Click to upload or drag &amp; drop</div>
+                  <div class="drop-s">WAV files only · Max 50 MB</div>
+                </div>
+                <input type="file" id="fileInput" accept=".wav,audio/wav" onchange="handleFileSelect(event)" style="display:none;">
+                <div class="info-badge" id="uploadInfo" style="margin-top:12px"></div>
+                <audio id="uploadedAudio" controls style="display:none;margin-top:12px;width:100%"></audio>
+              </div>
+            </div>
+          </div>
+          <div class="work-side">
+            <div class="scard">
+              <div class="scard-head">⚙ Quiz Settings</div>
+              <div class="scard-body">
+                <div class="field">
+                  <label>Questions (max 25)</label>
+                  <select id="uploadNumQuestions">
+                    <option value="3">3 Questions</option>
+                    <option value="5" selected>5 Questions</option>
+                    <option value="7">7 Questions</option>
+                    <option value="10">10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+                    <option value="25">25 Questions</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Difficulty</label>
+                  <select id="uploadDifficulty">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
+                  </select>
+                </div>
+                <!-- ── QUESTION TYPE SELECTOR ── -->
+                <div class="qtype-group">
+                  <div class="qtype-label">Question Type</div>
+                  <div class="qtype-chips">
+                    <button class="qchip selected" data-type="all" onclick="selectQType('upload','all',this)"><span class="qchip-icon">🔀</span>All Mixed</button>
+                    <button class="qchip" data-type="mcq" onclick="selectQType('upload','mcq',this)"><span class="qchip-icon">🔵</span>MCQ Only</button>
+                    <button class="qchip" data-type="true_false" onclick="selectQType('upload','true_false',this)"><span class="qchip-icon">✅</span>True / False</button>
+                    <button class="qchip" data-type="fill_blank" onclick="selectQType('upload','fill_blank',this)"><span class="qchip-icon">✏️</span>Fill Blank</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="scard">
+              <div class="scard-head">▶ Action</div>
+              <div class="scard-body">
+                <button id="transcribeUploadBtn" class="btn btn-forest btn-w" onclick="processUploadedFile()" style="display:none;">✨ Process &amp; Quiz</button>
+                <p id="uploadHint" style="font-family:'Inconsolata',monospace;font-size:0.68em;color:var(--brown-5);text-align:center">Upload a WAV file first.</p>
+              </div>
+            </div>
+            <div class="scard" id="uploadProgressCard" style="display:none;">
+              <div class="scard-head">⏳ Progress</div>
+              <div class="scard-body">
+                <div class="steps">
+                  <div id="uploadStep1" class="step"><div class="sn2">1</div><span class="sl">Transcribing…</span></div>
+                  <div id="uploadStep2" class="step"><div class="sn2">2</div><span class="sl">Generating quiz…</span></div>
+                  <div id="uploadStep3" class="step"><div class="sn2">3</div><span class="sl">Finalising…</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="uploadResults" class="res-section">
+          <div class="res-section-header"><div class="rsh-label">Results</div><div class="rsh-line"></div></div>
+          <div class="res-grid">
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l"><div class="pcard-ico sky">📝</div><div><div class="pcard-title">Transcription</div><div class="pcard-sub">File as text</div></div></div>
+              </div>
+              <div class="pcard-body-s">
+                <div class="meta-row">
+                  <div class="meta-tag"><span class="mk">File</span><span class="mv" id="uploadFilename">—</span></div>
+                  <div class="meta-tag"><span class="mk">Lang</span><span class="mv" id="uploadLanguage">—</span></div>
+                  <div class="meta-tag"><span class="mk">Dur</span><span class="mv" id="uploadDuration">—</span></div>
+                </div>
+                <div id="uploadTranscription" class="tbox"></div>
+              </div>
+            </div>
+            <div class="pcard">
+              <div class="pcard-head">
+                <div class="pcard-head-l"><div class="pcard-ico gold">📄</div><div><div class="pcard-title">Summary</div><div class="pcard-sub">Key points</div></div></div>
+                <button class="speak-btn" id="uploadSpeakerBtn" onclick="toggleSpeak('uploadSummary','uploadSpeakerBtn')"><span class="si">🔊</span><span class="sl2">Listen</span></button>
+              </div>
+              <div class="pcard-body-s">
+                <div class="meta-row"><div class="meta-tag"><span class="mk">Questions</span><span class="mv" id="uploadQuestionsCount">—</span></div></div>
+                <div id="uploadSummary" class="tbox"></div>
+              </div>
+            </div>
+          </div>
+          <div class="pcard">
+            <div class="pcard-head">
+              <div class="pcard-head-l"><div class="pcard-ico rust">🧠</div><div><div class="pcard-title">Your Quiz</div><div class="pcard-sub">Select and submit</div></div></div>
+              <div style="display:flex;gap:7px;align-items:center">
+                <button id="uploadSubmitBtn" class="btn btn-forest btn-sm" style="display:none;" onclick="submitUploadQuiz()">✓ Submit</button>
+                <button class="btn btn-outline btn-sm" onclick="resetUpload()">↺ New File</button>
+              </div>
+            </div>
+            <div class="pcard-body">
+              <div id="uploadQuizScore" class="score-box"><div class="score-val" id="uploadScoreVal">—</div><div class="score-lbl">Your Score</div></div>
+              <!-- ── DOWNLOAD STRIP (upload) ── -->
+              <div class="download-strip" id="uploadDownloadStrip">
+                <div class="dl-text"><strong>📄 Ready to save?</strong> Download your transcription + quiz results as a text file.</div>
+                <div class="dl-btns">
+                  <button class="btn btn-download btn-sm" onclick="downloadResults('upload')">⬇ Download .txt</button>
+                </div>
+              </div>
+              <div id="uploadQuizContainer"></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /upload panel -->
+
+    </div><!-- /app-section -->
+  </main>
+</div>
+
+<!-- CHAT FAB -->
+<button class="fab" id="chatFab" onclick="toggleChat()">
+  <span class="fab-icon" id="chatFabIcon">💬</span>
+  <span class="fab-badge" id="chatBadge">!</span>
+</button>
+<div class="backdrop" id="chatBackdrop" onclick="closeChat()"></div>
+<div class="chat-panel" id="chatPanel">
+  <div class="cp-nav">
+    <div class="cp-nav-l">
+      <div class="cp-chip">🤖</div>
+      <div><div class="cp-title">AI Assistant</div><div class="cp-sub">// powered by claude</div></div>
+    </div>
+    <div class="cp-nav-r">
+      <button class="chat-clear" onclick="clearChat()">↺ Clear</button>
+      <button class="chat-close" onclick="closeChat()">✕</button>
+    </div>
+  </div>
+  <div class="cp-ctx warn" id="chatContextBar">⚠ Process audio first to enable assistant</div>
+  <div class="chat-msgs" id="chatMessages">
+    <div class="chat-empty" id="chatEmpty">
+      <div class="ce-icon">🎧</div>
+      <div class="ce-title">Ready to help!</div>
+      <div class="ce-desc">Process an audio file first, then ask me anything about the content.</div>
+    </div>
+  </div>
+  <div class="chat-sugg" id="chatSuggestions" style="display:none;">
+    <div class="sugg-lbl">// suggested questions</div>
+    <button class="sugg-btn" onclick="sendSuggestion(this)">What are the main topics covered?</button>
+    <button class="sugg-btn" onclick="sendSuggestion(this)">Explain the key points simply</button>
+    <button class="sugg-btn" onclick="sendSuggestion(this)">What's most important for an exam?</button>
+  </div>
+  <div class="chat-input-area">
+    <div class="chat-row">
+      <textarea class="chat-inp" id="chatInput" placeholder="Ask about your audio…" rows="1" onkeydown="handleChatKey(event)" oninput="autoResizeInput(this)" disabled></textarea>
+      <button class="chat-send" id="chatSendBtn" onclick="sendChatMessage()" disabled>➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- DOCS MODAL -->
+<div class="modal-overlay" id="docsModal" onclick="overlayClose(event,'docsModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-l"><div class="modal-icon">📖</div><div><div class="modal-title">Documentation</div><div class="modal-sub">// how to use audio2quiz</div></div></div>
+      <button class="modal-close" onclick="closeModal('docsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="doc-section">
+        <div class="doc-section-title">Getting Started</div>
+        <div class="doc-item"><div class="doc-item-icon">⚡</div><div><div class="doc-item-title">Auto Quiz Mode</div><div class="doc-item-desc">The fastest way — tap the mic, speak your notes, then hit Generate Quiz.</div></div><div class="doc-badge">RECOMMENDED</div></div>
+        <div class="doc-item"><div class="doc-item-icon">🎤</div><div><div class="doc-item-title">Record Mode</div><div class="doc-item-desc">Record audio manually, then transcribe, summarize, and generate a quiz.</div></div></div>
+        <div class="doc-item"><div class="doc-item-icon">📁</div><div><div class="doc-item-title">Upload Mode</div><div class="doc-item-desc">Drop a WAV file. Max 50MB. Auto-transcribes and generates a full quiz.</div></div></div>
+      </div>
+      <div class="doc-section">
+        <div class="doc-section-title">Quiz Settings</div>
+        <div class="doc-item"><div class="doc-item-icon">🔢</div><div><div class="doc-item-title">Question Count</div><div class="doc-item-desc">Choose 3 to 25 questions per quiz session.</div></div></div>
+        <div class="doc-item"><div class="doc-item-icon">🎯</div><div><div class="doc-item-title">Question Types</div><div class="doc-item-desc">All Mixed · MCQ Only · True/False · Fill in the Blank — choose before generating.</div></div></div>
+        <div class="doc-item"><div class="doc-item-icon">⬇</div><div><div class="doc-item-title">Download Results</div><div class="doc-item-desc">After submitting your quiz, download a .txt file with transcription, summary, all questions, your answers, and correct answers.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="overlayClose(event,'settingsModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-l"><div class="modal-icon">⚙</div><div><div class="modal-title">Settings</div><div class="modal-sub">// customize your experience</div></div></div>
+      <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-group">
+        <div class="sg-label">Audio &amp; Recording</div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">🎤</span><div><div class="sr-title">Auto-stop Recording</div><div class="sr-desc">Stop recording automatically after silence</div></div></div><div class="toggle on" id="tog-autostop" onclick="toggleSetting(this)"></div></div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">📡</span><div><div class="sr-title">Live Transcription</div><div class="sr-desc">Show real-time text while recording</div></div></div><div class="toggle on" id="tog-live" onclick="toggleSetting(this)"></div></div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">🔊</span><div><div class="sr-title">Audio Playback</div><div class="sr-desc">Show player after recording stops</div></div></div><div class="toggle on" id="tog-playback" onclick="toggleSetting(this)"></div></div>
+      </div>
+      <div class="settings-group">
+        <div class="sg-label">Quiz Defaults</div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">🔢</span><div><div class="sr-title">Default Questions</div><div class="sr-desc">Default number of quiz questions (max 25)</div></div></div>
+          <select class="setting-select" id="set-numq" onchange="saveSetting('numQ',this.value)">
+            <option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option>
+          </select>
+        </div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">🎯</span><div><div class="sr-title">Default Difficulty</div><div class="sr-desc">Default quiz difficulty level</div></div></div>
+          <select class="setting-select" id="set-diff" onchange="saveSetting('difficulty',this.value)">
+            <option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="sg-label">Interface</div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">💬</span><div><div class="sr-title">Chat Suggestions</div><div class="sr-desc">Show suggested questions in chat</div></div></div><div class="toggle on" id="tog-sugg" onclick="toggleSetting(this)"></div></div>
+        <div class="setting-row"><div class="sr-left"><span class="sr-icon">🔔</span><div><div class="sr-title">Chat Notifications</div><div class="sr-desc">Badge alert when context is ready</div></div></div><div class="toggle on" id="tog-notif" onclick="toggleSetting(this)"></div></div>
+      </div>
+      <div class="settings-save-row">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('settingsModal')">Cancel</button>
+        <button class="btn btn-forest btn-sm" onclick="saveAllSettings()">✓ Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let autoMR,autoAC=[],autoBlob,autoT0,autoTick;
+let autoQA={},autoCAs={};
+let upQA={},upCAs={};
+let mr,ac=[],recBlob,upFile;
+let actx,recT0,recTick;
+let curTxId=null,curTx='',curSum='';
+let curUtt=null,curSpkId=null;
+
+// Selected question types per panel
+let selectedQType = { auto: 'all', upload: 'all' };
+
+// Storage for download data
+let downloadData = { auto: null, upload: null };
+
+// ─── QUESTION TYPE SELECTOR ───────────────────────────────────────────────────
+function selectQType(panel, type, el) {
+  // Update state
+  selectedQType[panel] = type;
+  // Update UI chips
+  const chips = el.closest('.qtype-chips').querySelectorAll('.qchip');
+  chips.forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden';if(id==='settingsModal')loadSettingsUI();}
+function closeModal(id){document.getElementById(id).classList.remove('open');document.body.style.overflow='';}
+function overlayClose(e,id){if(e.target===document.getElementById(id))closeModal(id);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));document.body.style.overflow='';}});
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+const SETTINGS_KEY='a2q_settings';
+function getSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}catch{return {}}}
+function toggleSetting(el){el.classList.toggle('on');}
+function saveSetting(key,val){const s=getSettings();s[key]=val;localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));}
+function loadSettingsUI(){
+  const s=getSettings();
+  const m={'tog-autostop':'autoStop','tog-live':'liveTranscription','tog-playback':'audioPlayback','tog-sugg':'chatSuggestions','tog-notif':'chatNotifications'};
+  Object.entries(m).forEach(([elId,key])=>{const el=document.getElementById(elId);if(!el)return;el.classList.toggle('on',s[key]===undefined?true:s[key]);});
+  if(s.numQ){const el=document.getElementById('set-numq');if(el)el.value=s.numQ;}
+  if(s.difficulty){const el=document.getElementById('set-diff');if(el)el.value=s.difficulty;}
+}
+function saveAllSettings(){
+  const s=getSettings();
+  const m={'tog-autostop':'autoStop','tog-live':'liveTranscription','tog-playback':'audioPlayback','tog-sugg':'chatSuggestions','tog-notif':'chatNotifications'};
+  Object.entries(m).forEach(([elId,key])=>{const el=document.getElementById(elId);if(el)s[key]=el.classList.contains('on');});
+  const numQ=document.getElementById('set-numq'),diff=document.getElementById('set-diff');
+  if(numQ)s.numQ=numQ.value;if(diff)s.difficulty=diff.value;
+  localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));applySettingsToUI(s);closeModal('settingsModal');showToast('Settings saved ✓');
+}
+function applySettingsToUI(s){
+  if(s.numQ){['autoNumQuestions','uploadNumQuestions'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=s.numQ;});}
+  if(s.difficulty){['autoDifficulty','uploadDifficulty'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=s.difficulty;});}
+}
+applySettingsToUI(getSettings());
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(msg){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:80px;right:28px;z-index:2000;background:var(--cream-2);border:1px solid var(--border-2);border-left:3px solid var(--rust);color:var(--brown);padding:9px 15px;border-radius:var(--r2);font-size:0.85em;font-weight:600;box-shadow:var(--shadow-m);animation:fadeIn 0.2s ease;font-family:"DM Sans",sans-serif;';
+  t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
+}
+function scrollToApp(){document.getElementById('app-section').scrollIntoView({behavior:'smooth'});}
+
+// ─── TTS ──────────────────────────────────────────────────────────────────────
+function toggleSpeak(tid,bid){
+  const sy=window.speechSynthesis;if(!sy)return;
+  const btn=document.getElementById(bid);
+  if(curSpkId===bid&&sy.speaking){sy.cancel();resetSpk(btn);curSpkId=null;return;}
+  if(sy.speaking){sy.cancel();if(curSpkId){const p=document.getElementById(curSpkId);if(p)resetSpk(p);}}
+  const txt=document.getElementById(tid)?.textContent?.trim();if(!txt)return;
+  const u=new SpeechSynthesisUtterance(txt);u.rate=0.95;
+  const vs=sy.getVoices();const pv=vs.find(v=>v.lang.startsWith('en'))||vs[0];if(pv)u.voice=pv;
+  u.onstart=()=>{btn.classList.add('on');btn.querySelector('.sl2').textContent='Stop';btn.querySelector('.si').textContent='⏹';};
+  u.onend=u.onerror=()=>{resetSpk(btn);curSpkId=null;};
+  curUtt=u;curSpkId=bid;sy.speak(u);
+}
+function resetSpk(b){b.classList.remove('on');b.querySelector('.sl2').textContent='Listen';b.querySelector('.si').textContent='🔊';}
+function stopSpeak(){if(window.speechSynthesis?.speaking)window.speechSynthesis.cancel();if(curSpkId){const b=document.getElementById(curSpkId);if(b)resetSpk(b);curSpkId=null;}}
+
+// ─── LOGOUT ───────────────────────────────────────────────────────────────────
+async function handleLogout(){
+  stopSpeak();
+  if(confirm('Sign out of Audio2Quiz?')){try{const r=await fetch('/api/logout',{method:'POST'});if(r.ok)window.location.href='/login';else alert('Logout failed.');}catch{alert('Network error.');}}
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(n,el){
+  stopSpeak();
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  el.classList.add('active');document.getElementById(n).classList.add('on');
+  document.getElementById('results').style.display='none';
+  document.getElementById('error').style.display='none';
+  document.getElementById('autoResults').classList.remove('show');
+  document.querySelectorAll('.sn-item').forEach(i=>i.classList.remove('active'));
+  const names={'auto':0,'record':1,'upload':2};
+  document.querySelectorAll('.sn-item')[names[n]]?.classList.add('active');
+}
+
+// ─── AUTO RECORDING ───────────────────────────────────────────────────────────
+async function toggleAutoRecording(){
+  const btn=document.getElementById('autoMicBtn'),st=document.getElementById('autoStatus'),
+        gb=document.getElementById('autoGenerateBtn'),rb=document.getElementById('autoResetBtn'),
+        dot=document.getElementById('statusDot');
+  if(!autoMR||autoMR.state==='inactive'){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      autoMR=new MediaRecorder(stream);autoMR.ondataavailable=e=>autoAC.push(e.data);
+      autoMR.onstop=async()=>{
+        const blob=new Blob(autoAC,{type:'audio/webm'});
+        st.textContent='Converting…';dot.className='sdot';
+        autoBlob=await toWav(blob);
+        st.textContent='Saved ✓';dot.className='sdot ok';
+        gb.disabled=false;rb.style.display='flex';
+      };
+      autoAC=[];autoMR.start();btn.classList.add('rec');dot.className='sdot live';st.textContent='Recording…';
+      document.getElementById('micLabel').textContent='Stop';
+      document.getElementById('liveTranscriptionBox').style.display='block';
+      autoT0=Date.now();autoTick=setInterval(tickAuto,1000);tickAuto();
+    }catch(e){showErr('Mic error: '+e.message);}
+  }else{autoMR.stop();autoMR.stream.getTracks().forEach(t=>t.stop());btn.classList.remove('rec');document.getElementById('micLabel').textContent='Tap';clearInterval(autoTick);}
+}
+function tickAuto(){const e=Math.floor((Date.now()-autoT0)/1000);document.getElementById('autoTimer').textContent=fmt(e);}
+function fmt(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+
+async function generateAutoQuiz(){
+  if(!autoBlob){showErr('Record audio first!');return;}
+  const nq=document.getElementById('autoNumQuestions').value,
+        diff=document.getElementById('autoDifficulty').value,
+        qtype=selectedQType.auto;
+  const pc=document.getElementById('autoProgressCard'),res=document.getElementById('autoResults'),load=document.getElementById('loading');
+  pc.style.display='block';res.classList.remove('show');load.style.display='block';
+  document.getElementById('autoStep1').classList.add('on');
+  const fd=new FormData();
+  fd.append('file',autoBlob,'auto.wav');
+  fd.append('num_questions',nq);
+  fd.append('difficulty',diff);
+  fd.append('question_type',qtype);
+  try{
+    const r=await fetch('/api/auto-transcribe-quiz',{method:'POST',body:fd}),d=await r.json();
+    if(r.ok&&d.success){
+      stepDone('autoStep1','autoStep2');await delay(400);stepDone('autoStep2','autoStep3');await delay(300);
+      document.getElementById('autoStep3').classList.add('done');
+      showAutoResults(d);setChatCtx(d.transcription,d.summary,'Auto Quiz');
+      setTimeout(()=>{['autoStep1','autoStep2','autoStep3'].forEach(s=>document.getElementById(s).className='step');pc.style.display='none';},800);
+    }else showErr(d.detail||'Processing failed');
+  }catch(e){showErr('Error: '+e.message);}
+  finally{load.style.display='none';}
+}
+function stepDone(cur,nxt){document.getElementById(cur).classList.replace('on','done');document.getElementById(nxt).classList.add('on');}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function showAutoResults(d){
+  document.getElementById('autoLanguage').textContent=d.language||'—';
+  document.getElementById('autoDuration').textContent=(d.duration||'?')+'s';
+  document.getElementById('autoQuestionsCount').textContent=d.quiz.total;
+  document.getElementById('autoTranscription').textContent=d.transcription;
+  document.getElementById('autoSummary').textContent=d.summary;
+  // Filter questions by selected type
+  const qs = filterByType(d.quiz.questions, selectedQType.auto);
+  buildQuiz(qs,'autoQuizContainer',autoQA,autoCAs,'ae','pickAuto');
+  document.getElementById('autoSubmitBtn').style.display='flex';
+  document.getElementById('autoResults').classList.add('show');
+  // Store for download
+  downloadData.auto = { transcription: d.transcription, summary: d.summary, questions: qs, language: d.language, duration: d.duration };
+  document.getElementById('autoResults').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function filterByType(questions, type) {
+  if (type === 'all') return questions;
+  return questions.filter(q => q.type === type);
+}
+
+function buildQuiz(qs,cid,qa,cas,pfx,fn){
+  const c=document.getElementById(cid);c.innerHTML='';Object.assign(qa,{});Object.assign(cas,{});
+  if(!qs||qs.length===0){
+    c.innerHTML='<div style="padding:20px;text-align:center;font-family:\'Inconsolata\',monospace;font-size:0.8em;color:var(--brown-5);">No questions of the selected type were generated. Try "All Mixed" or a different type.</div>';
+    return;
+  }
+  qs.forEach((q,i)=>{
+    const el=document.createElement('div');el.className='qcard';
+    el.innerHTML=`<div class="qno">Q${i+1} of ${qs.length}</div><div class="qt">${q.question}</div><div class="qopts" data-qi="${i}">${q.options.map(o=>`<div class="qopt" data-a="${o[0]}" onclick="${fn}(${i},'${o[0]}',this)"><span class="obadge">${o[0]}</span><span>${o.slice(3)}</span></div>`).join('')}</div><div class="qexpl" id="${pfx}-${i}"><strong>Explanation:</strong> ${q.explanation}</div>`;
+    c.appendChild(el);cas[i]=q.correct_answer;
+  });
+}
+function pickAuto(qi,a,el){el.parentElement.querySelectorAll('.qopt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');autoQA[qi]=a;}
+
+function submitAutoQuiz(){
+  let s=0,t=Object.keys(autoCAs).length;
+  if(t===0){showToast('No questions to submit.');return;}
+  Object.keys(autoCAs).forEach(qi=>{
+    const ua=autoQA[qi],ca=autoCAs[qi],opts=document.querySelector(`[data-qi="${qi}"]`);
+    if(ua===ca){s++;opts.querySelector(`[data-a="${ua}"]`).classList.add('ok');}
+    else{if(ua)opts.querySelector(`[data-a="${ua}"]`).classList.add('no');opts.querySelector(`[data-a="${ca}"]`).classList.add('ok');}
+    document.getElementById(`ae-${qi}`).classList.add('show');
+  });
+  document.getElementById('autoScoreVal').textContent=`${s}/${t}`;
+  document.getElementById('autoQuizScore').classList.add('show');
+  document.getElementById('autoSubmitBtn').style.display='none';
+  // Store answers for download
+  if(downloadData.auto){ downloadData.auto.userAnswers=autoQA; downloadData.auto.correctAnswers=autoCAs; downloadData.auto.score=`${s}/${t}`; }
+  // Show download strip
+  document.getElementById('autoDownloadStrip').classList.add('show');
+  document.getElementById('autoQuizScore').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function resetAuto(){if(confirm('Reset and start over?')){stopSpeak();location.reload();}}
+
+// ─── RECORD TAB ───────────────────────────────────────────────────────────────
+async function toggleRecording(){
+  const btn=document.getElementById('recordBtn'),wf=document.getElementById('waveformContainer'),td=document.getElementById('recordingTime');
+  if(!mr||mr.state==='inactive'){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mr=new MediaRecorder(stream);mr.ondataavailable=e=>ac.push(e.data);
+      mr.onstop=async()=>{
+        const blob=new Blob(ac,{type:'audio/webm'});
+        wf.classList.remove('on');td.style.display='none';clearInterval(recTick);
+        const info=document.getElementById('recordInfo');info.textContent='Converting…';info.style.display='block';
+        recBlob=await toWav(blob);
+        document.getElementById('recordedAudio').src=URL.createObjectURL(recBlob);
+        document.getElementById('recordedAudio').style.display='block';
+        document.getElementById('transcribeRecordBtn').style.display='flex';
+        document.getElementById('recHint').style.display='none';
+        info.textContent=`Ready — ${(recBlob.size/1024).toFixed(1)} KB`;
+      };
+      ac=[];mr.start();btn.classList.add('rec');
+      document.getElementById('recordText').textContent='Stop';
+      wf.classList.add('on');td.style.display='block';
+      document.getElementById('recordInfo').style.display='none';
+      recT0=Date.now();recTick=setInterval(()=>{document.getElementById('recordingTime').textContent=fmt(Math.floor((Date.now()-recT0)/1000));},1000);
+    }catch(e){showErr('Mic error: '+e.message);}
+  }else{mr.stop();mr.stream.getTracks().forEach(t=>t.stop());btn.classList.remove('rec');document.getElementById('recordText').textContent='Record';}
+}
+async function transcribeRecorded(){if(!recBlob){showErr('No recording');return;}const fd=new FormData();fd.append('file',recBlob,'rec.wav');await transcribe(fd);}
+async function transcribe(fd){
+  const load=document.getElementById('loading'),res=document.getElementById('results'),ss=document.getElementById('summarySection');
+  load.style.display='block';res.style.display='none';document.getElementById('error').style.display='none';ss.classList.remove('show');
+  try{
+    const r=await fetch('/transcribe',{method:'POST',body:fd}),d=await r.json();
+    if(r.ok){curTx=d.text;curTxId=d.transcription_id;document.getElementById('transcriptionText').textContent=d.text;res.style.display='block';document.getElementById('summarizeBtn').disabled=!d.can_summarize;setChatCtx(d.text,'','Recorded Audio');}
+    else{if(r.status===401){showErr('Session expired.');setTimeout(()=>window.location.href='/login',2000);}else showErr(d.detail||'Transcription failed');}
+  }catch(e){showErr('Error: '+e.message);}
+  finally{load.style.display='none';}
+}
+async function generateSummary(){
+  if(!curTx){showErr('No transcription');return;}
+  const btn=document.getElementById('summarizeBtn'),load=document.getElementById('loading');btn.disabled=true;load.style.display='block';
+  try{
+    const fd=new FormData();fd.append('text',curTx);if(curTxId)fd.append('transcription_id',curTxId);
+    const r=await fetch('/api/summarize',{method:'POST',body:fd}),d=await r.json();
+    if(r.ok){document.getElementById('summaryText').textContent=d.summary;document.getElementById('summarySection').classList.add('show');curSum=d.summary;setChatCtx(curTx,d.summary,'Recorded Audio');}
+    else{if(r.status===401){showErr('Session expired.');setTimeout(()=>window.location.href='/login',2000);}else showErr(d.detail||'Summarization failed');}
+  }catch(e){showErr('Error: '+e.message);}
+  finally{load.style.display='none';btn.disabled=false;}
+}
+function copyTranscription(){
+  navigator.clipboard.writeText(document.getElementById('transcriptionText').textContent).then(()=>{
+    const b=event.target.closest('.btn'),o=b.innerHTML;b.innerHTML='✓ Copied!';setTimeout(()=>b.innerHTML=o,2000);
+  });
+}
+function showErr(msg){const e=document.getElementById('error');e.textContent=msg;e.style.display='block';}
+
+// ─── UPLOAD ───────────────────────────────────────────────────────────────────
+function handleFileSelect(ev){
+  upFile=ev.target.files[0];
+  if(upFile){
+    const info=document.getElementById('uploadInfo'),audio=document.getElementById('uploadedAudio');
+    info.textContent=`${upFile.name} · ${(upFile.size/1024/1024).toFixed(2)} MB`;info.style.display='block';
+    audio.src=URL.createObjectURL(upFile);audio.style.display='block';
+    document.getElementById('transcribeUploadBtn').style.display='flex';
+    document.getElementById('uploadHint').style.display='none';
+    document.getElementById('error').style.display='none';
+  }
+}
+const upArea=document.getElementById('uploadArea');
+upArea.addEventListener('dragover',e=>{e.preventDefault();upArea.classList.add('drag');});
+upArea.addEventListener('dragleave',()=>upArea.classList.remove('drag'));
+upArea.addEventListener('drop',e=>{e.preventDefault();upArea.classList.remove('drag');const f=e.dataTransfer.files;if(f.length){document.getElementById('fileInput').files=f;handleFileSelect({target:{files:f}});}});
+
+async function processUploadedFile(){
+  if(!upFile){showErr('Select a file first!');return;}
+  const nq=document.getElementById('uploadNumQuestions').value,
+        diff=document.getElementById('uploadDifficulty').value,
+        qtype=selectedQType.upload;
+  const pc=document.getElementById('uploadProgressCard'),res=document.getElementById('uploadResults'),load=document.getElementById('loading'),btn=document.getElementById('transcribeUploadBtn');
+  pc.style.display='block';res.classList.remove('show');load.style.display='block';btn.disabled=true;
+  const fd=new FormData();
+  fd.append('file',upFile);
+  fd.append('num_questions',nq);
+  fd.append('difficulty',diff);
+  fd.append('question_type',qtype);
+  try{
+    document.getElementById('uploadStep1').classList.add('on');
+    const r=await fetch('/api/upload-transcribe-quiz',{method:'POST',body:fd}),d=await r.json();
+    if(r.ok&&d.success){
+      stepDone('uploadStep1','uploadStep2');await delay(400);stepDone('uploadStep2','uploadStep3');await delay(300);
+      document.getElementById('uploadStep3').classList.add('done');
+      showUploadResults(d);setChatCtx(d.transcription,d.summary,d.filename||'Uploaded File');
+      upArea.style.display='none';document.getElementById('uploadInfo').style.display='none';document.getElementById('uploadedAudio').style.display='none';btn.style.display='none';
+      setTimeout(()=>{['uploadStep1','uploadStep2','uploadStep3'].forEach(s=>document.getElementById(s).className='step');pc.style.display='none';},800);
+    }else{showErr(d.detail||'Processing failed');btn.disabled=false;}
+  }catch(e){showErr('Error: '+e.message);btn.disabled=false;}
+  finally{load.style.display='none';}
+}
+function showUploadResults(d){
+  document.getElementById('uploadFilename').textContent=d.filename;
+  document.getElementById('uploadLanguage').textContent=d.language||'—';
+  document.getElementById('uploadDuration').textContent=(d.duration||'?')+'s';
+  document.getElementById('uploadQuestionsCount').textContent=d.quiz.total;
+  document.getElementById('uploadTranscription').textContent=d.transcription;
+  document.getElementById('uploadSummary').textContent=d.summary;
+  const qs = filterByType(d.quiz.questions, selectedQType.upload);
+  buildQuiz(qs,'uploadQuizContainer',upQA,upCAs,'ue','pickUpload');
+  document.getElementById('uploadSubmitBtn').style.display='flex';
+  document.getElementById('uploadResults').classList.add('show');
+  downloadData.upload = { transcription: d.transcription, summary: d.summary, questions: qs, filename: d.filename, language: d.language, duration: d.duration };
+}
+function pickUpload(qi,a,el){el.parentElement.querySelectorAll('.qopt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');upQA[qi]=a;}
+
+function submitUploadQuiz(){
+  let s=0,t=Object.keys(upCAs).length;
+  if(t===0){showToast('No questions to submit.');return;}
+  Object.keys(upCAs).forEach(qi=>{
+    const ua=upQA[qi],ca=upCAs[qi],opts=document.querySelector(`#uploadQuizContainer [data-qi="${qi}"]`);
+    if(ua===ca){s++;opts.querySelector(`[data-a="${ua}"]`).classList.add('ok');}
+    else{if(ua)opts.querySelector(`[data-a="${ua}"]`).classList.add('no');opts.querySelector(`[data-a="${ca}"]`).classList.add('ok');}
+    document.getElementById(`ue-${qi}`).classList.add('show');
+  });
+  document.getElementById('uploadScoreVal').textContent=`${s}/${t}`;
+  document.getElementById('uploadQuizScore').classList.add('show');
+  document.getElementById('uploadSubmitBtn').style.display='none';
+  if(downloadData.upload){ downloadData.upload.userAnswers=upQA; downloadData.upload.correctAnswers=upCAs; downloadData.upload.score=`${s}/${t}`; }
+  document.getElementById('uploadDownloadStrip').classList.add('show');
+  document.getElementById('uploadQuizScore').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function resetUpload(){if(confirm('Upload a new file?')){stopSpeak();location.reload();}}
+
+// ─── DOWNLOAD RESULTS ─────────────────────────────────────────────────────────
+function downloadResults(mode) {
+  const data = downloadData[mode];
+  if (!data) { showToast('No data to download.'); return; }
+
+  const lines = [];
+  const sep = '═'.repeat(60);
+  const divider = '─'.repeat(60);
+
+  lines.push('AUDIO2QUIZ — Session Results');
+  lines.push(sep);
+  lines.push(`Generated: ${new Date().toLocaleString()}`);
+  if (data.filename) lines.push(`File: ${data.filename}`);
+  if (data.language) lines.push(`Language: ${data.language}`);
+  if (data.duration) lines.push(`Duration: ${data.duration}s`);
+  if (data.score)    lines.push(`Score: ${data.score}`);
+  lines.push('');
+
+  lines.push('SPEECH-TO-TEXT TRANSCRIPTION');
+  lines.push(divider);
+  lines.push(data.transcription || '(No transcription available)');
+  lines.push('');
+
+  lines.push('AI SUMMARY');
+  lines.push(divider);
+  lines.push(data.summary || '(No summary available)');
+  lines.push('');
+
+  lines.push('QUIZ QUESTIONS & ANSWERS');
+  lines.push(divider);
+
+  const qs = data.questions || [];
+  const ua = data.userAnswers || {};
+  const ca = data.correctAnswers || {};
+
+  qs.forEach((q, i) => {
+    lines.push(`Q${i+1}. ${q.question}`);
+    q.options.forEach(opt => lines.push(`   ${opt}`));
+
+    const yourAnswer = ua[i] || '(not answered)';
+    const correct    = ca[i] || q.correct_answer;
+    const isCorrect  = yourAnswer === correct;
+
+    lines.push(`   Your Answer  : ${yourAnswer} ${isCorrect ? '✓' : '✗'}`);
+    lines.push(`   Correct Answer: ${correct}`);
+    lines.push(`   Explanation  : ${q.explanation}`);
+    lines.push('');
+  });
+
+  lines.push(sep);
+  lines.push('Thank you for using Audio2Quiz!');
+
+  const content = lines.join('\n');
+  const blob    = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url     = URL.createObjectURL(blob);
+  const a       = document.createElement('a');
+  const ts      = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  a.href        = url;
+  a.download    = `audio2quiz_results_${ts}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Download started ✓');
+}
+
+// ─── WAV ──────────────────────────────────────────────────────────────────────
+async function toWav(blob){
+  const ab=await blob.arrayBuffer();
+  if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+  return wavBlob(await actx.decodeAudioData(ab));
+}
+function wavBlob(ab){
+  const nc=ab.numberOfChannels,sr=ab.sampleRate,len=ab.length*nc*2,buf=new ArrayBuffer(44+len),v=new DataView(buf);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');v.setUint32(4,36+len,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nc,true);v.setUint32(24,sr,true);v.setUint32(28,sr*nc*2,true);v.setUint16(32,nc*2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,len,true);
+  let o=44;for(let i=0;i<ab.length;i++)for(let ch=0;ch<nc;ch++){let s=Math.max(-1,Math.min(1,ab.getChannelData(ch)[i]));s=s<0?s*0x8000:s*0x7FFF;v.setInt16(o,s,true);o+=2;}
+  return new Blob([buf],{type:'audio/wav'});
+}
+if(window.speechSynthesis){window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices();window.speechSynthesis.getVoices();}
+
+// ─── CHAT ─────────────────────────────────────────────────────────────────────
+let chatOpen=false,chatHist=[],chatCtx=null,chatBusy=false,chatNotified=false;
+function setChatCtx(tx,sum,src){
+  chatCtx={transcription:tx,summary:sum,source:src};
+  const bar=document.getElementById('chatContextBar');bar.textContent=`✓ Context: ${src}`;bar.classList.remove('warn');
+  document.getElementById('chatInput').disabled=false;document.getElementById('chatSendBtn').disabled=false;
+  document.getElementById('chatSuggestions').style.display='block';
+  const e=document.getElementById('chatEmpty');if(e){e.querySelector('.ce-title').textContent='Context ready!';e.querySelector('.ce-desc').textContent=`Ask anything about "${src}".`;}
+  if(!chatOpen&&!chatNotified){document.getElementById('chatBadge').classList.add('show');chatNotified=true;}
+}
+function toggleChat(){chatOpen?closeChat():openChatPanel();}
+function openChatPanel(){chatOpen=true;document.getElementById('chatPanel').classList.add('open');document.getElementById('chatBackdrop').classList.add('open');document.getElementById('chatFab').classList.add('open');document.getElementById('chatFabIcon').textContent='✕';document.getElementById('chatBadge').classList.remove('show');if(chatCtx)setTimeout(()=>document.getElementById('chatInput').focus(),350);}
+function closeChat(){chatOpen=false;document.getElementById('chatPanel').classList.remove('open');document.getElementById('chatBackdrop').classList.remove('open');document.getElementById('chatFab').classList.remove('open');document.getElementById('chatFabIcon').textContent='💬';}
+function clearChat(){chatHist=[];document.getElementById('chatMessages').innerHTML=`<div class="chat-empty" id="chatEmpty"><div class="ce-icon">🎧</div><div class="ce-title">${chatCtx?'Context ready!':'Ready to help!'}</div><div class="ce-desc">${chatCtx?`Ask anything about "${chatCtx.source}".`:'Process an audio file first.'}</div></div>`;}
+function mdRender(t){
+  // Safe markdown → HTML: escape everything first, then re-introduce a small set
+  // of tags. Supports headings, **bold**, *italic*, `code`, bullet lists, numbered
+  // lists, blockquotes, and double-newline paragraph breaks.
+  let s = esc(t);
+  // Inline code: `code`
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  // Bold: **text**
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  // Italic: *text* (avoid matching ** which is already converted)
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  // Build line-by-line to handle lists / headings
+  const lines = s.split('\n');
+  const out = [];
+  let inUl = false, inOl = false;
+  const closeLists = () => {
+    if (inUl) { out.push('</ul>'); inUl = false; }
+    if (inOl) { out.push('</ol>'); inOl = false; }
+  };
+  for (let line of lines){
+    const trimmed = line.trim();
+    let m;
+    if ((m = trimmed.match(/^(?:[-•])\s+(.*)$/))) {
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inUl) { out.push('<ul class="cm-ul">'); inUl = true; }
+      out.push(`<li>${m[1]}</li>`);
+    } else if ((m = trimmed.match(/^(\d+)\.\s+(.*)$/))) {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (!inOl) { out.push('<ol class="cm-ol">'); inOl = true; }
+      out.push(`<li>${m[2]}</li>`);
+    } else if ((m = trimmed.match(/^#{1,3}\s+(.*)$/))) {
+      closeLists();
+      out.push(`<div class="cm-h">${m[1]}</div>`);
+    } else if (trimmed === '') {
+      closeLists();
+      out.push('<div class="cm-br"></div>');
+    } else {
+      closeLists();
+      out.push(`<div class="cm-p">${trimmed}</div>`);
+    }
+  }
+  closeLists();
+  return out.join('');
+}
+function addMsg(role,txt){
+  const e=document.getElementById('chatEmpty');if(e)e.remove();
+  const msgs=document.getElementById('chatMessages'),now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const d=document.createElement('div');d.className=`cmsg ${role==='user'?'u':'a'}`;
+  const body = role==='user' ? esc(txt).replace(/\n/g,'<br>') : mdRender(txt);
+  d.innerHTML=`<div class="cbubble">${body}</div><div class="c-time">${now}</div>`;
+  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+}
+function showTyping(){const msgs=document.getElementById('chatMessages');const d=document.createElement('div');d.className='cmsg a';d.id='ctyping';d.innerHTML='<div class="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div>';msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}
+function hideTyping(){const el=document.getElementById('ctyping');if(el)el.remove();}
+function esc(t){const d=document.createElement('div');d.appendChild(document.createTextNode(t));return d.innerHTML;}
+function sendSuggestion(b){document.getElementById('chatInput').value=b.textContent.trim();sendChatMessage();}
+function handleChatKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage();}}
+function autoResizeInput(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,90)+'px';}
+async function sendChatMessage(){
+  if(chatBusy)return;
+  const inp=document.getElementById('chatInput'),msg=inp.value.trim();if(!msg)return;
+  if(!chatCtx){addMsg('ai','⚠ Process an audio file first.');return;}
+  inp.value='';inp.style.height='auto';
+  addMsg('user',msg);chatHist.push({role:'user',content:msg});
+  chatBusy=true;document.getElementById('chatSendBtn').disabled=true;inp.disabled=true;showTyping();
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,transcription:chatCtx.transcription,summary:chatCtx.summary,history:chatHist.slice(-10)})});
+    const d=await r.json();hideTyping();
+    if(r.ok){addMsg('ai',d.reply);chatHist.push({role:'assistant',content:d.reply});}
+    else if(r.status===401){addMsg('ai','⚠ Session expired.');setTimeout(()=>window.location.href='/login',2000);}
+    else addMsg('ai',`⚠ ${d.detail||'Something went wrong.'}`);
+  }catch{hideTyping();addMsg('ai','⚠ Network error.');}
+  finally{chatBusy=false;document.getElementById('chatSendBtn').disabled=false;inp.disabled=false;inp.focus();}
+}
+</script>
+</body>
+</html>

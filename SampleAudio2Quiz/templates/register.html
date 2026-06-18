@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — Audio2Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Caveat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --cream:     #f7f3ec;
+  --cream-2:   #f0ead9;
+  --cream-3:   #e8dfc8;
+  --bark:      #2a1f14;
+  --bark-2:    #3d2e1e;
+  --bark-3:    #5a4535;
+  --stone:     #7a6a58;
+  --stone-2:   #9c8d7d;
+  --stone-3:   #bfb3a5;
+  --sage:      #5a8a6a;
+  --sage-l:    #7dab8a;
+  --sage-bg:   rgba(90,138,106,0.08);
+  --sage-brd:  rgba(90,138,106,0.25);
+  --rust:      #c45c3a;
+  --rust-bg:   rgba(196,92,58,0.08);
+  --rust-brd:  rgba(196,92,58,0.22);
+  --gold:      #c9962a;
+  --r: 6px; --r2: 10px; --r3: 16px;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--bark);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Paper texture overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23paper)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.6;
+}
+
+/* Subtle warm gradient blobs */
+body::after {
+  content: '';
+  position: fixed;
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  top: -200px; right: -250px;
+  background: radial-gradient(circle, rgba(201,150,42,0.06) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+}
+.bg-blob {
+  position: fixed;
+  width: 600px; height: 600px; border-radius: 50%;
+  bottom: -200px; left: -180px;
+  background: radial-gradient(circle, rgba(90,138,106,0.07) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+}
+
+/* Decorative ruled lines on body */
+.bg-lines {
+  position: fixed; inset: 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 47px,
+    rgba(90,69,53,0.035) 47px,
+    rgba(90,69,53,0.035) 48px
+  );
+  pointer-events: none; z-index: 0;
+}
+
+/* ── MAIN WRAPPER ── */
+.wrapper {
+  position: relative; z-index: 1;
+  display: flex;
+  width: 100%; max-width: 940px;
+  border-radius: var(--r3);
+  overflow: hidden;
+  box-shadow:
+    0 2px 0 rgba(255,255,255,0.8),
+    0 12px 60px rgba(42,31,20,0.14),
+    0 2px 8px rgba(42,31,20,0.08);
+  animation: fadeUp 0.7s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── LEFT PANEL ── */
+.left-panel {
+  width: 38%;
+  background: var(--bark);
+  padding: 50px 40px;
+  display: flex; flex-direction: column;
+  justify-content: space-between;
+  position: relative; overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Warm woodgrain-ish texture on left */
+.left-panel::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(
+    108deg,
+    transparent,
+    transparent 38px,
+    rgba(255,255,255,0.018) 38px,
+    rgba(255,255,255,0.018) 39px
+  );
+  pointer-events: none;
+}
+
+.left-panel::after {
+  content: '';
+  position: absolute;
+  bottom: -60px; right: -60px;
+  width: 220px; height: 220px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,150,42,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Left top accent line */
+.left-accent-line {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--sage-l), transparent);
+}
+
+.panel-brand { position: relative; z-index: 1; margin-bottom: auto; }
+
+.brand-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, var(--gold), #e0a830);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 18px;
+  box-shadow: 0 4px 16px rgba(201,150,42,0.35);
+  position: relative;
+  animation: iconFloat 5s ease-in-out infinite;
+}
+
+@keyframes iconFloat {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%       { transform: translateY(-4px) rotate(1deg); }
+}
+
+.brand-name {
+  font-family: 'Lora', serif;
+  font-size: 1.1em; font-weight: 700;
+  color: var(--cream); letter-spacing: -0.3px;
+  line-height: 1; margin-bottom: 4px;
+}
+.brand-name span { color: var(--gold); }
+.brand-tagline {
+  font-family: 'Caveat', cursive;
+  font-size: 0.9em; color: rgba(240,234,217,0.4);
+  letter-spacing: 0.3px;
+}
+
+.panel-content { position: relative; z-index: 1; padding: 40px 0; }
+
+.panel-headline {
+  font-family: 'Lora', serif;
+  font-size: 2em; font-weight: 700;
+  color: var(--cream); line-height: 1.1;
+  margin-bottom: 12px; letter-spacing: -0.5px;
+}
+.panel-headline em {
+  font-style: italic; color: var(--gold);
+}
+
+.panel-desc {
+  font-size: 0.86em; color: rgba(240,234,217,0.45);
+  line-height: 1.8; margin-bottom: 28px;
+}
+
+.perks { list-style: none; }
+.perks li {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 7px 0;
+  font-size: 0.83em; color: rgba(240,234,217,0.5);
+  line-height: 1.5;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: color 0.2s;
+}
+.perks li:last-child { border-bottom: none; }
+.perks li:hover { color: rgba(240,234,217,0.75); }
+.perk-dot {
+  width: 18px; height: 18px;
+  background: rgba(90,138,106,0.25);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+  font-size: 9px; color: var(--sage-l);
+}
+
+.panel-footer {
+  position: relative; z-index: 1;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.7em; color: rgba(240,234,217,0.2);
+}
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  flex: 1;
+  background: #faf7f1;
+  padding: 50px 48px;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+/* Small handwritten label */
+.eyebrow {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.eyebrow-text {
+  font-family: 'Caveat', cursive;
+  font-size: 1em; color: var(--sage);
+  font-weight: 500;
+}
+.eyebrow-line {
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--cream-3), transparent);
+}
+
+.form-title {
+  font-family: 'Lora', serif;
+  font-size: 2em; font-weight: 700;
+  color: var(--bark); letter-spacing: -0.8px;
+  line-height: 1.1; margin-bottom: 6px;
+}
+.form-subtitle {
+  font-size: 0.85em; color: var(--stone);
+  margin-bottom: 28px; font-weight: 400;
+  line-height: 1.6;
+}
+.form-subtitle strong { font-weight: 600; color: var(--sage); }
+
+/* Alerts */
+.alert {
+  padding: 12px 16px;
+  border-radius: var(--r2);
+  margin-bottom: 18px;
+  font-size: 0.84em; font-weight: 500;
+  display: none; align-items: center; gap: 10px;
+  line-height: 1.5;
+}
+.alert.show { display: flex; }
+.alert-icon { font-size: 1.1em; flex-shrink: 0; }
+.alert-error  { background: var(--rust-bg); border: 1px solid var(--rust-brd); color: var(--rust); }
+.alert-success{ background: var(--sage-bg); border: 1px solid var(--sage-brd); color: var(--sage); }
+
+/* Form layout */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.form-group { margin-bottom: 18px; }
+
+.form-group label {
+  display: block; margin-bottom: 6px;
+  font-size: 0.78em; font-weight: 600;
+  color: var(--bark-3); letter-spacing: 0.2px;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* Label with optional handwritten note */
+.label-inner { display: flex; align-items: center; gap: 8px; }
+.label-note {
+  font-family: 'Caveat', cursive;
+  font-size: 1.15em; color: var(--stone-2);
+  font-weight: 400; letter-spacing: 0;
+}
+
+.input-wrap { position: relative; }
+
+.form-group input {
+  width: 100%;
+  padding: 13px 16px;
+  background: #fff;
+  border: 1.5px solid var(--cream-3);
+  border-radius: var(--r2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.92em; font-weight: 400;
+  color: var(--bark);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  box-shadow: 0 1px 3px rgba(42,31,20,0.05), inset 0 1px 2px rgba(42,31,20,0.03);
+}
+.form-group input::placeholder { color: var(--stone-3); }
+.form-group input:hover {
+  border-color: var(--stone-3);
+}
+.form-group input:focus {
+  border-color: var(--sage);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(90,138,106,0.1), 0 1px 3px rgba(42,31,20,0.05);
+}
+.form-group input:focus + .input-focus-bar { transform: scaleX(1); }
+
+.input-focus-bar {
+  position: absolute; bottom: 0; left: 8px; right: 8px; height: 2px;
+  background: linear-gradient(90deg, var(--sage), var(--sage-l));
+  border-radius: 0 0 4px 4px;
+  transform: scaleX(0);
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1);
+  transform-origin: left;
+}
+
+.field-hint {
+  font-size: 0.72em; color: var(--stone-2);
+  margin-top: 5px; font-weight: 400;
+  display: flex; align-items: center; gap: 4px;
+}
+.field-hint::before {
+  content: '—';
+  font-family: 'Caveat', cursive;
+  color: var(--stone-3);
+}
+
+/* Divider */
+.form-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 6px 0 18px;
+}
+.form-divider span {
+  font-family: 'Caveat', cursive;
+  font-size: 0.85em; color: var(--stone-2); white-space: nowrap;
+}
+.form-divider::before, .form-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--cream-3);
+}
+
+/* Submit button */
+.btn-submit {
+  width: 100%;
+  background: var(--bark);
+  color: var(--cream);
+  border: none;
+  padding: 14px 24px;
+  border-radius: 100px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.92em; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.22,1,0.36,1);
+  box-shadow: 0 4px 16px rgba(42,31,20,0.2), 0 1px 3px rgba(42,31,20,0.12);
+  letter-spacing: 0.2px;
+  margin-top: 4px;
+  position: relative; overflow: hidden;
+}
+.btn-submit::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent 60%);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.btn-submit:hover:not(:disabled) {
+  background: var(--bark-2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(42,31,20,0.28), 0 2px 6px rgba(42,31,20,0.12);
+}
+.btn-submit:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(42,31,20,0.2);
+}
+.btn-submit:disabled {
+  opacity: 0.5; cursor: not-allowed; transform: none;
+}
+
+/* Login link */
+.bottom-link {
+  text-align: center; margin-top: 22px;
+  font-size: 0.83em; color: var(--stone);
+  line-height: 1.6;
+}
+.bottom-link a {
+  color: var(--sage); text-decoration: none; font-weight: 600;
+  border-bottom: 1px solid var(--sage-brd);
+  padding-bottom: 1px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.bottom-link a:hover {
+  color: #3d6b4d; border-color: var(--sage);
+}
+
+/* Trust row */
+.trust-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 18px; margin-top: 18px; padding-top: 18px;
+  border-top: 1px solid var(--cream-3);
+}
+.trust-item {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.72em; color: var(--stone-2);
+}
+.trust-item span { font-size: 1.1em; }
+
+/* Spinner */
+.spinner {
+  width: 15px; height: 15px;
+  border: 2px solid rgba(247,243,236,0.3);
+  border-top-color: rgba(247,243,236,0.9);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  display: inline-block; vertical-align: middle; margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 700px) {
+  .left-panel { display: none; }
+  .right-panel { padding: 36px 24px; }
+  .form-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="bg-blob"></div>
+<div class="bg-lines"></div>
+
+<div class="wrapper">
+
+  <!-- ── LEFT ── -->
+  <div class="left-panel">
+    <div class="left-accent-line"></div>
+
+    <div class="panel-brand">
+      <div class="brand-icon"><img src="/static/logo.jpg" alt="Audio2Quiz" style="width:100%;height:100%;object-fit:cover;border-radius:12px;"></div>
+      <div class="brand-name">Audio<span>2</span>Quiz</div>
+      <div class="brand-tagline">smart learning, made simple</div>
+    </div>
+
+    <div class="panel-content">
+      <div class="panel-headline">Learn more<br>by listening <em>less.</em></div>
+      <p class="panel-desc">Upload any lecture or audio file — we handle the rest. Get accurate transcripts, crisp summaries, and quizzes that actually stick.</p>
+      <ul class="perks">
+        <li><div class="perk-dot">✦</div> AI-powered transcription</li>
+        <li><div class="perk-dot">✦</div> Instant, clean summaries</li>
+        <li><div class="perk-dot">✦</div> Auto-generated quizzes</li>
+        <li><div class="perk-dot">✦</div> Private & secure storage</li>
+        <li><div class="perk-dot">✦</div> Chat with your notes</li>
+      </ul>
+    </div>
+
+    <div class="panel-footer">© 2025 Audio2Quiz — built with care</div>
+  </div>
+
+  <!-- ── RIGHT ── -->
+  <div class="right-panel">
+
+    <div class="eyebrow">
+      <div class="eyebrow-text">getting started</div>
+      <div class="eyebrow-line"></div>
+    </div>
+
+    <div class="form-title">Create your account</div>
+    <div class="form-subtitle">Free to join — no credit card needed. <strong>Takes 30 seconds.</strong></div>
+
+    <div class="alert alert-error" id="errorMsg">
+      <span class="alert-icon">✕</span>
+      <span id="errorText"></span>
+    </div>
+    <div class="alert alert-success" id="successMsg">
+      <span class="alert-icon">✓</span>
+      <span id="successText"></span>
+    </div>
+
+    <form id="registerForm" onsubmit="handleRegister(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="username">
+            <div class="label-inner">Username <span class="label-note">pick something fun</span></div>
+          </label>
+          <div class="input-wrap">
+            <input type="text" id="username" name="username" placeholder="e.g. brightmind42" required minlength="3" autocomplete="username">
+            <div class="input-focus-bar"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <div class="input-wrap">
+            <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
+            <div class="input-focus-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-divider"><span>set a password</span></div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" placeholder="min. 8 characters" required minlength="8" autocomplete="new-password">
+            <div class="input-focus-bar"></div>
+          </div>
+          <div class="field-hint">at least 8 characters, please</div>
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">Confirm password</label>
+          <div class="input-wrap">
+            <input type="password" id="confirmPassword" name="confirmPassword" placeholder="type it again" required autocomplete="new-password">
+            <div class="input-focus-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">Create my account →</button>
+    </form>
+
+    <div class="bottom-link">
+      Already have an account? <a href="/login">Sign in here</a>
+    </div>
+
+    <div class="trust-row">
+      <div class="trust-item"><span>🔒</span> Secure</div>
+      <div class="trust-item"><span>🚫</span> No spam</div>
+      <div class="trust-item"><span>🆓</span> Always free to start</div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function handleRegister(event) {
+  event.preventDefault();
+  const errBox  = document.getElementById('errorMsg');
+  const errText = document.getElementById('errorText');
+  const sucBox  = document.getElementById('successMsg');
+  const sucText = document.getElementById('successText');
+  const btn     = document.getElementById('submitBtn');
+
+  errBox.classList.remove('show');
+  sucBox.classList.remove('show');
+
+  const username = document.getElementById('username').value.trim();
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm  = document.getElementById('confirmPassword').value;
+
+  if (password !== confirm) {
+    errText.textContent = 'Passwords don\'t match — please try again.';
+    errBox.classList.add('show');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Creating your account…';
+
+  try {
+    const fd = new FormData();
+    fd.append('username', username);
+    fd.append('email', email);
+    fd.append('password', password);
+
+    const r = await fetch('/api/register', { method: 'POST', body: fd });
+    const d = await r.json();
+
+    if (r.ok) {
+      sucText.textContent = 'Account created! Redirecting you to login…';
+      sucBox.classList.add('show');
+      setTimeout(() => window.location.href = '/login', 2000);
+    } else {
+      errText.textContent = d.detail || 'Registration failed — please try again.';
+      errBox.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = 'Create my account →';
+    }
+  } catch {
+    errText.textContent = 'Network error. Check your connection and try again.';
+    errBox.classList.add('show');
+    btn.disabled = false;
+    btn.textContent = 'Create my account →';
+  }
+}
+</script>
+</body>
+</html>

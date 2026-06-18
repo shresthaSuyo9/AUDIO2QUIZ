@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio2Quiz — Turn Lectures Into Quizzes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300;1,9..40,400&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --cream: #f5f0e8;
+  --cream-2: #ede8de;
+  --cream-3: #e4ddd2;
+  --warm-white: #faf8f4;
+  --ink: #1c1917;
+  --ink-2: #44403c;
+  --ink-3: #78716c;
+  --ink-4: #a8a29e;
+  --terracotta: #c2714f;
+  --terra-light: #e8c4b3;
+  --terra-pale: #f5e6de;
+  --forest: #3d5a47;
+  --forest-light: #b8cfc0;
+  --forest-pale: #e8f0eb;
+  --gold: #b5862a;
+  --gold-pale: #f5edda;
+  --border: rgba(28,25,23,0.1);
+  --border-2: rgba(28,25,23,0.06);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--warm-white);
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* paper texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity: 0.6;
+}
+
+/* ─── LAYOUT ─── */
+.wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 32px; }
+
+/* ─── NAV ─── */
+nav {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; background: rgba(250,248,244,0.92);
+  backdrop-filter: blur(12px); z-index: 100;
+  margin-bottom: 0;
+}
+.nav-inner { 
+  max-width: 1080px; margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+}
+.logo-mark {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--terracotta);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  transition: transform 0.3s ease;
+}
+.nav-logo:hover .logo-mark { transform: rotate(-6deg); }
+.logo-text {
+  font-family: 'Lora', serif;
+  font-weight: 700; font-size: 1.1em;
+  color: var(--ink); letter-spacing: -0.3px;
+}
+.logo-text span { color: var(--terracotta); }
+.nav-links { display: flex; align-items: center; gap: 8px; }
+.nav-login {
+  font-size: 0.9em; font-weight: 500; color: var(--ink-2);
+  text-decoration: none; padding: 8px 18px; border-radius: 8px;
+  transition: background 0.2s, color 0.2s;
+}
+.nav-login:hover { background: var(--cream-2); }
+.nav-register {
+  font-size: 0.9em; font-weight: 600; color: var(--warm-white);
+  text-decoration: none; padding: 9px 22px;
+  background: var(--terracotta);
+  border-radius: 8px;
+  transition: background 0.2s, transform 0.2s;
+}
+.nav-register:hover { background: #b0623f; transform: translateY(-1px); }
+
+/* ─── HERO ─── */
+.hero {
+  padding: 80px 0 64px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+  animation: fadeUp 0.8s ease both;
+}
+@media (max-width: 780px) { .hero { grid-template-columns: 1fr; gap: 40px; text-align: center; } }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--terra-pale); color: var(--terracotta);
+  border: 1px solid var(--terra-light);
+  font-size: 0.75em; font-weight: 600; letter-spacing: 0.3px;
+  padding: 5px 13px; border-radius: 100px; margin-bottom: 22px;
+}
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--terracotta);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.7); }
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.4em, 5.5vw, 3.8em);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+  color: var(--ink);
+  margin-bottom: 22px;
+}
+.hero h1 em {
+  font-style: italic; color: var(--terracotta);
+}
+
+.hero-desc {
+  font-size: 1.02em; color: var(--ink-3); line-height: 1.8;
+  max-width: 440px; margin-bottom: 36px; font-weight: 400;
+}
+@media (max-width: 780px) { .hero-desc { max-width: 100%; } }
+
+.hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 780px) { .hero-btns { justify-content: center; } }
+
+.btn-primary {
+  background: var(--terracotta); color: #fff;
+  font-weight: 600; font-size: 0.95em;
+  padding: 13px 30px; border-radius: 10px;
+  text-decoration: none; border: none;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 14px rgba(194,113,79,0.3);
+}
+.btn-primary:hover {
+  background: #b0623f; transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(194,113,79,0.38);
+}
+.btn-secondary {
+  background: transparent; color: var(--ink-2);
+  font-weight: 500; font-size: 0.95em;
+  padding: 13px 28px; border-radius: 10px;
+  text-decoration: none; border: 1.5px solid var(--border);
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-secondary:hover {
+  border-color: var(--terracotta); color: var(--terracotta);
+  background: var(--terra-pale);
+}
+
+/* hero visual */
+.hero-visual {
+  position: relative;
+  animation: fadeUp 0.8s 0.2s ease both;
+}
+.hero-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 12px 48px rgba(28,25,23,0.08), 0 2px 8px rgba(28,25,23,0.04);
+}
+.hc-top {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 22px;
+}
+.hc-dot { width: 11px; height: 11px; border-radius: 50%; }
+.hc-mic-label {
+  font-size: 0.8em; font-weight: 600; color: var(--ink-3);
+  margin-left: auto; display: flex; align-items: center; gap: 5px;
+}
+.rec-dot { width: 7px; height: 7px; border-radius: 50%; background: #e54040; animation: pulse 1.2s ease-in-out infinite; }
+
+.waveform {
+  display: flex; align-items: center; gap: 3px;
+  height: 48px; margin-bottom: 22px;
+}
+.waveform span {
+  flex: 1; background: var(--terra-light); border-radius: 2px;
+  animation: wave 1.4s ease-in-out infinite;
+}
+.waveform span:nth-child(1)  { height: 30%; animation-delay: 0s; }
+.waveform span:nth-child(2)  { height: 55%; animation-delay: 0.1s; }
+.waveform span:nth-child(3)  { height: 75%; animation-delay: 0.2s; }
+.waveform span:nth-child(4)  { height: 95%; animation-delay: 0.3s; background: var(--terracotta); }
+.waveform span:nth-child(5)  { height: 60%; animation-delay: 0.4s; }
+.waveform span:nth-child(6)  { height: 100%; animation-delay: 0.5s; background: var(--terracotta); }
+.waveform span:nth-child(7)  { height: 70%; animation-delay: 0.6s; }
+.waveform span:nth-child(8)  { height: 45%; animation-delay: 0.7s; }
+.waveform span:nth-child(9)  { height: 80%; animation-delay: 0.3s; }
+.waveform span:nth-child(10) { height: 55%; animation-delay: 0.5s; }
+.waveform span:nth-child(11) { height: 65%; animation-delay: 0.1s; }
+.waveform span:nth-child(12) { height: 40%; animation-delay: 0.8s; }
+.waveform span:nth-child(13) { height: 90%; animation-delay: 0.2s; background: var(--terracotta); }
+.waveform span:nth-child(14) { height: 50%; animation-delay: 0.6s; }
+.waveform span:nth-child(15) { height: 35%; animation-delay: 0.9s; }
+.waveform span:nth-child(16) { height: 70%; animation-delay: 0.4s; }
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(1); opacity: 0.9; }
+  50%       { transform: scaleY(0.4); opacity: 0.5; }
+}
+
+.hc-label {
+  font-size: 0.75em; color: var(--ink-4); font-style: italic; margin-bottom: 18px;
+}
+
+.hc-quiz-preview {
+  background: var(--cream); border-radius: 10px; padding: 16px; border: 1px solid var(--border-2);
+}
+.hc-quiz-q {
+  font-size: 0.82em; font-weight: 600; color: var(--ink-2); margin-bottom: 10px;
+}
+.hc-quiz-opts { display: flex; flex-direction: column; gap: 7px; }
+.opt {
+  font-size: 0.78em; color: var(--ink-3);
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 7px; padding: 8px 12px;
+  transition: all 0.2s;
+}
+.opt.correct {
+  background: var(--forest-pale); border-color: var(--forest-light);
+  color: var(--forest); font-weight: 600;
+}
+
+/* floating badges */
+.badge-float {
+  position: absolute; background: #fff; border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 14px;
+  box-shadow: 0 8px 28px rgba(28,25,23,0.1);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.78em; font-weight: 600; color: var(--ink-2);
+  animation: floatBadge 4s ease-in-out infinite;
+}
+.badge-float.b1 { top: -18px; right: -10px; animation-delay: 0s; }
+.badge-float.b2 { bottom: -18px; left: -10px; animation-delay: 2s; }
+.badge-float .bi { font-size: 16px; }
+
+@keyframes floatBadge {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-7px); }
+}
+
+/* ─── DIVIDER ─── */
+.divider {
+  height: 1px; background: var(--border); margin: 16px 0;
+}
+
+/* ─── STATS ─── */
+.stats {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  border: 1px solid var(--border); border-radius: 16px;
+  overflow: hidden; margin: 48px 0 72px;
+  background: #fff;
+  box-shadow: 0 2px 16px rgba(28,25,23,0.04);
+  animation: fadeUp 0.8s 0.3s ease both;
+}
+@media (max-width: 600px) { .stats { grid-template-columns: 1fr 1fr; } }
+
+.stat {
+  padding: 28px 20px; text-align: center;
+  border-right: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.stat:last-child { border-right: none; }
+.stat:hover { background: var(--cream); }
+
+.stat-n {
+  font-family: 'Playfair Display', serif;
+  font-size: 2em; font-weight: 900; color: var(--terracotta);
+  line-height: 1; margin-bottom: 6px;
+  letter-spacing: -1px;
+}
+.stat-l {
+  font-size: 0.72em; color: var(--ink-4); font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.8px;
+}
+
+/* ─── SECTION LABEL ─── */
+.section-label {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 36px;
+}
+.sl-text {
+  font-size: 0.72em; font-weight: 600; color: var(--ink-4);
+  text-transform: uppercase; letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+.sl-line { flex: 1; height: 1px; background: var(--border); }
+
+/* ─── FEATURES ─── */
+.features { margin-bottom: 80px; }
+.features-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 18px;
+}
+@media (max-width: 860px) { .features-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .features-grid { grid-template-columns: 1fr; } }
+
+.feat {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px 24px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+  animation: fadeUp 0.6s ease both;
+}
+.feat:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 48px rgba(28,25,23,0.08);
+  border-color: var(--terra-light);
+}
+.feat:nth-child(1) { animation-delay: 0.05s; }
+.feat:nth-child(2) { animation-delay: 0.1s; }
+.feat:nth-child(3) { animation-delay: 0.15s; }
+.feat:nth-child(4) { animation-delay: 0.2s; }
+.feat:nth-child(5) { animation-delay: 0.25s; }
+.feat:nth-child(6) { animation-delay: 0.3s; }
+
+.feat-ico {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--terra-pale);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 18px;
+  transition: transform 0.25s;
+}
+.feat:hover .feat-ico { transform: rotate(-8deg) scale(1.08); }
+.feat h3 {
+  font-family: 'Lora', serif;
+  font-size: 0.95em; font-weight: 700; color: var(--ink);
+  margin-bottom: 10px; letter-spacing: -0.2px;
+}
+.feat p { font-size: 0.87em; color: var(--ink-3); line-height: 1.75; }
+
+/* ─── ABOUT ─── */
+.about-section { margin-bottom: 80px; }
+.about-inner {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 56px 52px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start;
+}
+@media (max-width: 768px) {
+  .about-inner { grid-template-columns: 1fr; gap: 32px; padding: 36px 24px; }
+}
+.about-left h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.8em, 4vw, 2.6em); font-weight: 900;
+  color: var(--ink); letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 18px;
+}
+.about-left h2 em { font-style: italic; color: var(--terracotta); }
+.about-left p {
+  font-size: 0.93em; color: var(--ink-3); line-height: 1.85;
+}
+.about-right { display: flex; flex-direction: column; gap: 16px; }
+.about-box {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 14px; padding: 22px;
+}
+.about-box.hl { background: var(--terra-pale); border-color: var(--terra-light); }
+.ab-title {
+  font-family: 'Lora', serif;
+  font-size: 0.85em; font-weight: 700; color: var(--ink); margin-bottom: 12px;
+}
+.ab-list { list-style: none; }
+.ab-list li {
+  font-size: 0.85em; color: var(--ink-3); line-height: 1.65;
+  padding: 5px 0 5px 20px; position: relative;
+}
+.ab-list li::before {
+  content: '→'; position: absolute; left: 0;
+  color: var(--terracotta); font-size: 0.9em;
+}
+.about-box p { font-size: 0.85em; color: var(--ink-2); line-height: 1.75; }
+
+/* ─── HOW IT WORKS ─── */
+.how-section { margin-bottom: 80px; }
+.how-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 2px;
+  background: var(--border); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+@media (max-width: 680px) { .how-grid { grid-template-columns: 1fr; } }
+
+.how-step {
+  background: #fff; padding: 36px 28px;
+  position: relative; transition: background 0.2s;
+}
+.how-step:hover { background: var(--warm-white); }
+.step-n {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.72em; font-weight: 700; color: var(--terracotta);
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px;
+}
+.step-ico {
+  font-size: 28px; margin-bottom: 14px; display: block;
+  transition: transform 0.3s ease;
+}
+.how-step:hover .step-ico { transform: scale(1.15); }
+.how-step h3 {
+  font-family: 'Lora', serif;
+  font-size: 1em; font-weight: 700; color: var(--ink);
+  margin-bottom: 10px; letter-spacing: -0.2px;
+}
+.how-step p { font-size: 0.86em; color: var(--ink-3); line-height: 1.75; }
+
+/* ─── USE CASES ─── */
+.uses-section { margin-bottom: 80px; }
+.uses-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.use-tag {
+  font-size: 0.85em; font-weight: 500; color: var(--ink-2);
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 100px; padding: 9px 18px;
+  transition: all 0.2s; text-decoration: none;
+  cursor: default;
+}
+.use-tag:hover {
+  background: var(--terra-pale); border-color: var(--terra-light);
+  color: var(--terracotta); transform: translateY(-2px);
+}
+
+/* ─── CTA ─── */
+.cta-section { margin-bottom: 80px; }
+.cta-inner {
+  background: var(--ink);
+  border-radius: 24px; padding: 72px 52px; text-align: center;
+  position: relative; overflow: hidden;
+}
+.cta-inner::before {
+  content: '';
+  position: absolute; top: -80px; right: -80px;
+  width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(194,113,79,0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-inner::after {
+  content: '';
+  position: absolute; bottom: -60px; left: -40px;
+  width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(61,90,71,0.2) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-inner h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.8em, 4vw, 3em);
+  font-weight: 900; letter-spacing: -1.5px;
+  color: var(--cream); margin-bottom: 14px;
+  position: relative; z-index: 1; line-height: 1.1;
+}
+.cta-inner h2 em { font-style: italic; color: var(--terra-light); }
+.cta-inner p {
+  font-size: 0.95em; color: rgba(245,240,232,0.55);
+  margin-bottom: 42px; position: relative; z-index: 1;
+}
+.cta-btns {
+  display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  position: relative; z-index: 1;
+}
+.btn-cta-p {
+  background: var(--terracotta); color: #fff;
+  font-weight: 700; font-size: 0.95em;
+  padding: 14px 32px; border-radius: 10px;
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+  box-shadow: 0 4px 20px rgba(194,113,79,0.35);
+}
+.btn-cta-p:hover { background: #c7784f; transform: translateY(-2px); }
+.btn-cta-g {
+  background: transparent; color: rgba(245,240,232,0.7);
+  font-weight: 500; font-size: 0.95em;
+  padding: 13px 28px; border-radius: 10px;
+  text-decoration: none; border: 1.5px solid rgba(245,240,232,0.18);
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-cta-g:hover {
+  border-color: var(--terra-light); color: var(--terra-light);
+  background: rgba(194,113,79,0.1);
+}
+
+/* ─── FOOTER ─── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 0;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.footer-logo {
+  font-family: 'Lora', serif;
+  font-size: 1em; font-weight: 700; color: var(--ink);
+}
+.footer-logo span { color: var(--terracotta); }
+.footer-copy {
+  font-size: 0.8em; color: var(--ink-4);
+}
+
+@media (max-width: 480px) {
+  footer { flex-direction: column; align-items: center; text-align: center; }
+  .cta-inner { padding: 44px 22px; }
+  nav .nav-inner { padding: 0 18px; }
+  .wrap { padding: 0 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="/" class="nav-logo">
+      <div class="logo-mark"><img src="/static/logo.jpg" alt="Audio2Quiz" style="width:100%;height:100%;object-fit:cover;border-radius:10px;"></div>
+      <div class="logo-text">Audio<span>2</span>Quiz</div>
+    </a>
+    <div class="nav-links">
+      <a href="/login" class="nav-login">Login</a>
+      <a href="/register" class="nav-register">Get started →</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-badge"><span class="dot"></span> AI-powered study tool</div>
+      <h1>Turn your lectures into <em>smart quizzes.</em></h1>
+      <p class="hero-desc">Record or upload audio from any lecture. Get an accurate transcript, a crisp summary, and personalised quiz questions — in under 30 seconds.</p>
+      <div class="hero-btns">
+        <a href="/register" class="btn-primary">Start for free →</a>
+        <a href="/login" class="btn-secondary">Login</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-card">
+        <div class="hc-top">
+          <div class="hc-dot" style="background:#f87171"></div>
+          <div class="hc-dot" style="background:#fbbf24"></div>
+          <div class="hc-dot" style="background:#4ade80"></div>
+          <div class="hc-mic-label"><span class="rec-dot"></span> Recording...</div>
+        </div>
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="hc-label">✦ Transcribing with Whisper AI...</div>
+        <div class="hc-quiz-preview">
+          <div class="hc-quiz-q">What process do plants use to make food?</div>
+          <div class="hc-quiz-opts">
+            <div class="opt">A. Respiration</div>
+            <div class="opt correct">B. Photosynthesis ✓</div>
+            <div class="opt">C. Fermentation</div>
+          </div>
+        </div>
+      </div>
+      <div class="badge-float b1"><span class="bi">🎯</span> 99% accuracy</div>
+      <div class="badge-float b2"><span class="bi">⚡</span> Under 30s</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat"><div class="stat-n">99%</div><div class="stat-l">Accuracy rate</div></div>
+    <div class="stat"><div class="stat-n">&lt;30s</div><div class="stat-l">Processing time</div></div>
+    <div class="stat"><div class="stat-n">90+</div><div class="stat-l">Languages</div></div>
+    <div class="stat"><div class="stat-n">Free</div><div class="stat-l">Always</div></div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="features">
+    <div class="section-label">
+      <span class="sl-text">What it does</span>
+      <div class="sl-line"></div>
+    </div>
+    <div class="features-grid">
+      <div class="feat"><div class="feat-ico">🎤</div><h3>Record Audio</h3><p>Record live from your browser with a real-time waveform so you know it's working.</p></div>
+      <div class="feat"><div class="feat-ico">📁</div><h3>Upload Files</h3><p>Already have a recording? Drop a WAV file and get your results immediately.</p></div>
+      <div class="feat"><div class="feat-ico">🤖</div><h3>AI Transcription</h3><p>OpenAI Whisper handles 90+ languages and delivers accurate, readable transcripts.</p></div>
+      <div class="feat"><div class="feat-ico">✨</div><h3>Smart Summaries</h3><p>T5 AI distills long lectures into concise bullet-point summaries you'll actually read.</p></div>
+      <div class="feat"><div class="feat-ico">🎯</div><h3>Instant Quizzes</h3><p>MCQ, true/false, and fill-in-the-blank questions — generated straight from your lecture.</p></div>
+      <div class="feat"><div class="feat-ico">💾</div><h3>Saved History</h3><p>Everything is stored securely on your account so you can come back anytime.</p></div>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="about-section">
+    <div class="section-label">
+      <span class="sl-text">About the platform</span>
+      <div class="sl-line"></div>
+    </div>
+    <div class="about-inner">
+      <div class="about-left">
+        <h2>Built for students, <em>powered by AI.</em></h2>
+        <p>Audio2Quiz started with one frustration — sitting through long lectures and not being able to study from them properly. Now it's a full platform that turns any audio into a complete study session: transcript, summary and quiz, all in one go.</p>
+      </div>
+      <div class="about-right">
+        <div class="about-box hl">
+          <div class="ab-title">🎯 Our mission</div>
+          <p>Make studying more accessible and efficient by giving every student the tools to understand and retain lecture material — regardless of how fast the lecturer speaks.</p>
+        </div>
+        <div class="about-box">
+          <div class="ab-title">What you get</div>
+          <ul class="ab-list">
+            <li>Live recording with waveform feedback</li>
+            <li>Accurate transcripts in 90+ languages</li>
+            <li>AI summaries for quick review</li>
+            <li>Auto-generated quizzes to test yourself</li>
+            <li>Secure account with private storage</li>
+            <li>Copy &amp; export your results</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="how-section">
+    <div class="section-label">
+      <span class="sl-text">How it works</span>
+      <div class="sl-line"></div>
+    </div>
+    <div class="how-grid">
+      <div class="how-step">
+        <div class="step-n">Step 01</div>
+        <span class="step-ico">🎙</span>
+        <h3>Record or upload</h3>
+        <p>Tap the mic to record your lecture live, or drag in an existing WAV file to get started.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-n">Step 02</div>
+        <span class="step-ico">🧠</span>
+        <h3>AI does the work</h3>
+        <p>Whisper transcribes with 99% accuracy. T5 writes your summary. Quiz questions are generated automatically.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-n">Step 03</div>
+        <span class="step-ico">🎯</span>
+        <h3>Study smarter</h3>
+        <p>Review your transcript, read the summary, then test yourself with personalised quiz questions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- USE CASES -->
+  <div class="uses-section">
+    <div class="section-label" style="margin-bottom: 18px;">
+      <span class="sl-text">Perfect for</span>
+      <div class="sl-line"></div>
+    </div>
+    <div class="uses-row">
+      <div class="use-tag">🎓 Students</div>
+      <div class="use-tag">👩‍🏫 Educators</div>
+      <div class="use-tag">🔬 Researchers</div>
+      <div class="use-tag">🎙 Content creators</div>
+      <div class="use-tag">📋 Interview transcription</div>
+      <div class="use-tag">📚 Course preparation</div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <div class="cta-inner">
+      <h2>Ready to study<br><em>smarter?</em></h2>
+      <p>Create your free account and transform your first lecture today.</p>
+      <div class="cta-btns">
+        <a href="/register" class="btn-cta-p">Create free account →</a>
+        <a href="/login" class="btn-cta-g">Login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Audio<span>2</span>Quiz</div>
+    <div class="footer-copy">© 2025 Audio2Quiz — All rights reserved.</div>
+  </footer>
+
+</div>
+</body>
+</html>
